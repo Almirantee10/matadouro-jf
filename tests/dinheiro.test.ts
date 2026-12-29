@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { abate, atrasoDe, contas, emAberto, extrato, faixa, resumo, situacao, type Titulo } from "../lib/contas";
+import { precoCobrado } from "../lib/graficos";
 import { baldes, periodo, variacao } from "../lib/periodo";
 import { lerVendas } from "../lib/planilha-vendas";
 
@@ -72,4 +73,9 @@ test("períodos e comparação", () => {
   expect(baldes({ de: "2026-02-27", ate: "2026-03-02" }).map((b) => b.rotulo)).toEqual(["27/02", "28/02", "01/03", "02/03"]);
   expect(variacao(150, 100)).toBe(50);
   expect(variacao(1, 0)).toBeNull();
+});
+
+test("preço médio cobrado por arroba", () => {
+  expect(precoCobrado([{ p: 150, v: 3000, porArroba: true }, { p: 300, v: 6600, porArroba: true }, { p: 100, v: 999, porArroba: false }, { p: 90, v: 0, porArroba: true }])).toBe(320);
+  expect(precoCobrado([])).toBeNull();
 });

@@ -4,7 +4,7 @@ import { formatar, Grafico, type Tipo } from "@/components/Grafico";
 import { FAIXAS, faixa, type Titulo } from "@/lib/contas";
 import {
   acumulado, agrupar, animaisDe, centavos, CORES, DIAS, diaSemana, FAIXAS_PESO, faixaPeso, MEDIDAS, mesDe, MESES,
-  paleta, porEntidade, precoArroba, quilos, type Ab, type Medida, type Serie,
+  paleta, porEntidade, precoArroba, precoCobrado, CINZA, quilos, type Ab, type Medida, type Serie,
 } from "@/lib/graficos";
 
 export type Item = { d: string; c: string; produto: string; q: number; total: number };
@@ -139,11 +139,11 @@ export function Analise(dados: Dados) {
       kpi("Preço médio a terceiros", formatar(preco == null ? null : centavos(preco), "reais")), kpi("Preço médio Agro JF", formatar(agro == null ? null : centavos(agro), "reais")),
       kpi("Diferença por arroba", formatar(dif(abates), "reais")), kpi("Ganho na venda a terceiros", formatar(ganho(abates), "reais")),
     ];
-    const r = ranking(media("pc"));
+    const r = ranking(precoCobrado);
     graficos = <>
       <Grafico {...base} largo titulo="Preço médio da arroba por mês" nota="Reais por arroba" rotulos={meses} series={[{ nome: "Terceiros", cor: VERDE, v: mensal(media("pc")) }, { nome: "Agro JF", cor: AZUL, v: mensal(media("pa")) }]} formato="reais" semTotal tipos={["linha", "barras", "tabela"]} />
       <Grafico {...base} titulo="Ganho na venda a terceiros" nota="Diferença sobre o preço Agro JF" rotulos={meses} series={unica("Ganho", mensal(ganho))} formato="reais" tipos={["barras", "linha", "tabela"]} />
-      <Grafico {...base} titulo="Preço médio por cliente" nota="Só os lançamentos com preço de terceiros" rotulos={r.rotulos} cores={r.cores} series={unica("Preço da arroba", r.valores)} formato="reais" semTotal tipos={["horizontal", "tabela"]} />
+      <Grafico {...base} titulo="Preço médio por cliente" nota="Valor cobrado ÷ arrobas, com a média geral" rotulos={[...r.rotulos, "Média geral"]} cores={[...r.cores, CINZA]} series={unica("Preço da arroba", [...r.valores, precoCobrado(abates)])} formato="reais" semTotal tipos={["horizontal", "tabela"]} />
       <Grafico {...base} titulo="Diferença por arroba" nota="Preço de terceiros menos preço Agro JF" rotulos={meses} series={unica("Diferença", mensal(dif))} formato="reais" semTotal tipos={["barras", "linha", "tabela"]} />
       <Grafico {...base} titulo="Arrobas vendidas por mês" nota="Volume que acompanhou o preço" rotulos={meses} series={unica("Arrobas", mensal((l) => Math.round(quilos(l) / 15)))} formato="arroba" tipos={["barras", "linha", "tabela"]} />
     </>;

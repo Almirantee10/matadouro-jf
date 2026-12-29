@@ -23,13 +23,20 @@ export function precoArroba(l: Ab[], campo: "pc" | "pa" = "pc") {
   return arrobas ? soma(comPreco, (a) => a[campo]! * (a.p / 15)) / arrobas : null;
 }
 
+/** Preço médio cobrado por arroba: valor ÷ arrobas do que foi vendido por arroba, com qualquer dos dois preços. */
+export function precoCobrado(l: { p: number; v: number; porArroba: boolean }[]) {
+  const comValor = l.filter((a) => a.porArroba && a.v > 0);
+  const arrobas = soma(comValor, (a) => a.p / 15);
+  return arrobas ? centavos(soma(comValor, (a) => a.v) / arrobas) : null;
+}
+
 export const MEDIDAS = {
   faturamento: { nome: "Faturamento", formato: "reais", media: false, de: (l: Ab[]) => centavos(soma(l, (a) => a.v)) },
   animais: { nome: "Animais", formato: "numero", media: false, de: animaisDe },
   arrobas: { nome: "Arrobas", formato: "arroba", media: false, de: (l: Ab[]) => quilos(l) / 15 },
   quilos: { nome: "Quilos", formato: "kg", media: false, de: quilos },
   peso: { nome: "Peso médio", formato: "kg", media: true, de: (l: Ab[]) => (l.length ? quilos(l) / animaisDe(l) : null) },
-  preco: { nome: "Preço da arroba", formato: "reais", media: true, de: (l: Ab[]) => precoArroba(l) },
+  preco: { nome: "Preço da arroba", formato: "reais", media: true, de: (l: Ab[]) => precoCobrado(l) },
 } as const;
 export type Medida = keyof typeof MEDIDAS;
 

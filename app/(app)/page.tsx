@@ -6,7 +6,7 @@ import { exigir } from "@/lib/auth";
 import { entradas, resumoCliente } from "@/lib/contas";
 import { listarAbates, listarClientes, listarRecebimentos, listarTitulos, type Abate } from "@/lib/dados";
 import { data, hoje, numero, reais } from "@/lib/format";
-import { CORES, paleta } from "@/lib/graficos";
+import { CINZA, CORES, paleta, precoCobrado } from "@/lib/graficos";
 import { baldes, dentro, periodo, variacao, type Intervalo } from "@/lib/periodo";
 import { paginaInicial, pode, veFinanceiro } from "@/lib/permissoes";
 import { animais } from "@/lib/planilha";
@@ -41,6 +41,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   const compara = (f: (l: Abate[]) => number) => (antes ? variacao(f(atual.abates), f(antes.abates)) : undefined);
   const medio = (l: Abate[]) => (animais(l) ? kg(l) / animais(l) : 0);
   const n = animais(atual.abates);
+  const preco = (l: Abate[]) => precoCobrado(l.map((a) => ({ p: Number(a.peso_kg), v: Number(a.abate_valores?.valor ?? 0), porArroba: a.abate_valores?.unidade === "arroba" })));
+  const precoGeral = fin ? preco(atual.abates) : null;
   const filtro = new URLSearchParams({ de: per.de, ate: per.ate, ...(s.cliente && { cliente: s.cliente }) }).toString();
   const verAbates = pode(p, "abates", "ver") ? `/abates?periodo=personalizado&${filtro}` : undefined;
   const verReceber = fin && pode(p, "financeiro", "ver") ? `/receber?${new URLSearchParams(s.cliente ? { cliente: s.cliente } : {})}` : undefined;
@@ -55,6 +57,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
     ...(antesV.some((v) => v) ? [{ nome: "Período anterior", cor: CORES[1], v: faixas.map((_, i) => antesV[i] ?? null) }] : []),
   ];
   const saldo = resumoCliente(titulos, agora);
+  const precoClientes = fin ? clientes.map((c) => ({ nome: c.nome, cor: cores.get(c.id)!, v: preco(atual.abates.filter((a) => a.cliente_id === c.id)) }))
+    .filter((c) => c.v != null).sort((a, b) => b.v! - a.v!) : [];
 
   return (
     <>
@@ -70,6 +74,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
         <div className="grade kpis indicadores">
           <Indicador nome="Faturamento" valor={reais(soma(atual.titulos))} delta={antes ? variacao(soma(atual.titulos), soma(antes.titulos)) : undefined} evolucao={porFaixa(atual.titulos, (t) => t.data, soma)} href={verAbates} />
           <Indicador nome="Recebido no período" valor={reais(soma(atual.caixa))} delta={antes ? variacao(soma(atual.caixa), soma(antes.caixa)) : undefined} evolucao={porFaixa(atual.caixa, (c) => c.data, soma)} href={verReceber} />
+          <Indicador nome="Preço médio da arroba" valor={precoGeral == null ? "—" : reais(precoGeral)} delta={antes ? variacao(precoGeral ?? 0, preco(antes.abates) ?? 0) : undefined} evolucao={serieAbates((l) => preco(l) ?? 0).filter((v) => v)} href={verAbates} />
           <Indicador nome="A receber hoje" valor={reais(saldo.falta)} href={verReceber} tom="avencer" />
           <Indicador nome="Vencido hoje" valor={reais(saldo.vencido)} href={verReceber && `${verReceber}&aba=vencidas`} tom="vencida" />
         </div>
@@ -84,6 +89,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
       <div className="duas">
         {fin && <Grafico largo titulo="Faturamento e recebimentos" rotulos={faixas.map((f) => f.rotulo)} formato="reais" semTotal exportar={exportar} tipos={["area", "linha", "barras", "tabela"]}
           series={[{ nome: "Faturado", cor: CORES[0], v: porFaixa(atual.titulos, (t) => t.data, soma) }, { nome: "Recebido", cor: CORES[1], v: porFaixa(atual.caixa, (c) => c.data, soma) }]} />}
+        {fin && <Grafico titulo="Preço médio da arroba por cliente" nota={`Média geral: ${precoGeral == null ? "—" : reais(precoGeral)}`} rotulos={[...precoClientes.map((c) => c.nome), "Média geral"]} cores={[...precoClientes.map((c) => c.cor), CINZA]} series={[{ nome: "Preço da arroba", cor: CORES[0], v: [...precoClientes.map((c) => c.v), precoGeral] }]} formato="reais" semTotal exportar={exportar} tipos={["horizontal", "barras", "tabela"]} />}
+        {fin && <Grafico titulo="Preço médio da arroba: evolução" nota="Média de todos os clientes do filtro" rotulos={faixas.map((f) => f.rotulo)} series={[{ nome: "Preço da arroba", cor: CORES[0], v: serieAbates((l) => preco(l) as number) }]} formato="reais" semTotal exportar={exportar} tipos={["linha", "barras", "tabela"]} />}
         <Grafico titulo={`${metrica.nome}: evolução`} nota="Comparado com o período anterior" rotulos={faixas.map((f) => f.rotulo)} formato={metrica.formato} semTotal exportar={exportar} tipos={["barras", "linha", "area", "tabela"]}
           series={comparar(metrica.nome, serieAbates(metrica.de), per.anterior ? porFaixa(antes!.abates, (a) => a.data, metrica.de, faixasAntes) : [])} />
         <Grafico titulo={`${metrica.nome} por cliente`} rotulos={ranking("v").map((c) => c.nome)} cores={ranking("v").map((c) => c.cor)} series={[{ nome: metrica.nome, cor: CORES[0], v: ranking("v").map((c) => c.v) }]} formato={metrica.formato} exportar={exportar} tipos={["horizontal", "rosca", "tabela"]} />
