@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import type { Estado } from "@/components/Formulario";
 import { exigir } from "@/lib/auth";
 import { lerNumero } from "@/lib/format";
-import { veFinanceiro } from "@/lib/permissoes";
+import { pode, veFinanceiro } from "@/lib/permissoes";
 import { servidor } from "@/lib/supabase";
+import type { ItemVenda } from "../vendas/actions";
 
 async function usaPrecoAgro(sb: Awaited<ReturnType<typeof servidor>>, cliente: string) {
   const { data } = await sb.from("clientes").select("usa_preco_agro").eq("id", cliente).maybeSingle();
@@ -14,24 +15,34 @@ async function usaPrecoAgro(sb: Awaited<ReturnType<typeof servidor>>, cliente: s
 
 export type Item = { brinco: string; sexo: string; parte: string; peso: string };
 
-export async function salvarLote(lote: { data: string; cliente: string; unidade: string; preco: string; itens: Item[] }): Promise<Estado> {
+export async function salvarLote(lote: { data: string; cliente: string; unidade: string; preco: string; itens: Item[]; extras?: ItemVenda[] }): Promise<Estado> {
   const p = await exigir("abates", "criar");
   const itens = lote.itens.filter((i) => i.peso.trim()).map((i) => ({ ...i, peso_kg: lerNumero(i.peso) }));
   if (!lote.data || !lote.cliente) return { erro: "Escolha a data e o cliente." };
-  if (!itens.length) return { erro: "Digite o peso de pelo menos um animal." };
+  // Outros itens vendidos junto (bucho, couro…): entram como venda, na mesma operação.
+  const extras = (lote.extras ?? []).filter((i) => i.produto.trim() || i.quantidade.trim()).map((i) => ({ ...i, quantidade: lerNumero(i.quantidade), preco: lerNumero(i.preco) }));
+  if (extras.some((i) => !i.produto.trim() || !i.quantidade || i.quantidade <= 0 || i.preco == null || i.preco < 0)) return { erro: "Confira produto, quantidade e preço dos outros itens." };
+  if (extras.length && !(veFinanceiro(p) && pode(p, "vendas", "criar"))) return { erro: "Sem permissão para lançar outros itens." };
+  if (!itens.length && !extras.length) return { erro: "Digite o peso de um animal ou um item." };
   if (itens.some((i) => !i.peso_kg || i.peso_kg <= 0 || i.peso_kg >= 2000)) return { erro: "Há um peso inválido na lista." };
   const fin = veFinanceiro(p);
   const sb = await servidor();
   // Um só preço é digitado: conforme o cliente, ele conta como preço Agro JF ou preço do cliente.
   const agro = await usaPrecoAgro(sb, lote.cliente);
   const preco = fin ? lerNumero(lote.preco) : null;
-  const { data: n, error } = await sb.rpc("salvar_lote", {
-    p_data: lote.data, p_cliente: lote.cliente, p_itens: itens, p_unidade: agro ? "arroba" : lote.unidade,
-    p_preco: agro ? null : preco, p_preco_agro: agro ? preco : null,
-  });
-  if (error) return { erro: "Não foi possível salvar. Confira os dados e sua permissão." };
+  const animais = { p_data: lote.data, p_cliente: lote.cliente, p_itens: itens, p_unidade: agro ? "arroba" : lote.unidade, p_preco: agro ? null : preco, p_preco_agro: agro ? preco : null };
+  let resposta;
+  if (!extras.length) resposta = await sb.rpc("salvar_lote", animais);
+  else if (itens.length) resposta = await sb.rpc("salvar_abate_venda", { ...animais, p_extras: extras });
+  else {
+    const { data: c } = await sb.from("clientes").select("prazo_dias").eq("id", lote.cliente).maybeSingle();
+    const vencimento = new Date(Date.parse(lote.data) + (c?.prazo_dias ?? 0) * 86400000).toISOString().slice(0, 10);
+    resposta = await sb.rpc("salvar_venda", { p_id: null, p_cliente: lote.cliente, p_data: lote.data, p_vencimento: vencimento, p_obs: null, p_itens: extras });
+  }
+  if (resposta.error) return { erro: "Não foi possível salvar. Confira os dados e sua permissão." };
   revalidatePath("/", "layout");
-  return { ok: `${n} ${n === 1 ? "lançamento salvo" : "lançamentos salvos"}.` };
+  const partes = [itens.length && `${itens.length} ${itens.length === 1 ? "animal" : "animais"}`, extras.length && `${extras.length} ${extras.length === 1 ? "item" : "itens"}`].filter(Boolean);
+  return { ok: `Lançamento salvo: ${partes.join(" e ")}.` };
 }
 
 export async function editarAbate(id: string, _: Estado, f: FormData): Promise<Estado> {

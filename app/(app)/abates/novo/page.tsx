@@ -9,5 +9,5 @@ export default async function Novo() {
   const p = await exigir("abates", "criar");
   const fin = veFinanceiro(p);
   const clientes = (await listarClientes()).filter((c) => !c.inativo);
-  return <><h1>Lançar abates</h1><Lote clientes={clientes} fin={fin} hoje={hoje()} criaCliente={pode(p, "clientes", "criar")} /></>;
+  return <><h1>Lançar abate e venda</h1><Lote clientes={clientes} fin={fin} hoje={hoje()} criaCliente={pode(p, "clientes", "criar")} vende={fin && pode(p, "vendas", "criar")} /></>;
 }

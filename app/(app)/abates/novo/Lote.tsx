@@ -8,21 +8,25 @@ import { Moeda } from "@/components/Moeda";
 import { SelecionarCliente } from "@/components/SelecionarCliente";
 import { useNaoSalvo } from "@/components/useNaoSalvo";
 import { data, lerNumero, numero, reais } from "@/lib/format";
+import type { ItemVenda } from "../../vendas/actions";
 import { salvarLote, type Item } from "../actions";
 
 const vazio = (): Item => ({ brinco: "", sexo: "", parte: "inteiro", peso: "" });
 type Preco = { unidade: string; preco: string };
+const PRODUTOS = ["Buchada", "Carne de dentro", "Sangria", "Limpeza", "Porco", "Banha", "Couro"];
+const extraVazio = (): ItemVenda => ({ produto: "", quantidade: "", unidade: "kg", preco: "" });
 
-export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; fin: boolean; hoje: string; criaCliente: boolean }) {
+export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; fin: boolean; hoje: string; criaCliente: boolean; vende: boolean }) {
   const rota = useRouter();
   const [dia, setDia] = useState(hoje);
   const [cliente, setCliente] = useState("");
   const [preco, setPreco] = useState<Preco>({ unidade: "arroba", preco: "" });
   const [itens, setItens] = useState<Item[]>([vazio()]);
+  const [extras, setExtras] = useState<ItemVenda[]>([]);
   const [estado, setEstado] = useState<Estado>({});
   const [revisando, setRevisando] = useState(false);
   const [enviando, iniciar] = useTransition();
-  const sujo = itens.some((i) => i.peso || i.brinco);
+  const sujo = itens.some((i) => i.peso || i.brinco) || extras.some((i) => i.produto || i.quantidade);
   useNaoSalvo(sujo && !enviando);
 
   const muda = (i: number, campo: keyof Item, v: string) => { setRevisando(false); setItens((l) => l.map((x, j) => (j === i ? { ...x, [campo]: v } : x))); };
@@ -38,18 +42,23 @@ export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: str
   const invalido = pesos.some((p, i) => itens[i].peso.trim() && (p <= 0 || p >= 2000));
   const qtd = numero(animais, animais % 1 ? 1 : 0);
 
+  const mudaExtra = (i: number, campo: keyof ItemVenda, v: string) => { setRevisando(false); setExtras((l) => l.map((x, j) => (j === i ? { ...x, [campo]: v } : x))); };
+  const linha = (i: ItemVenda) => Math.round((lerNumero(i.quantidade) ?? 0) * (lerNumero(i.preco) ?? 0) * 100) / 100;
+  const usados = extras.filter((i) => i.produto.trim() || i.quantidade.trim());
+  const totalExtras = usados.reduce((s, i) => s + linha(i), 0);
+
   const revisar = () => {
     if (!cliente) return setEstado({ erro: "Escolha o cliente." });
-    if (!kg) return setEstado({ erro: "Digite o peso de pelo menos um animal." });
+    if (!kg && !usados.length) return setEstado({ erro: "Digite o peso de um animal ou um item." });
     if (invalido) return setEstado({ erro: "Há um peso inválido na lista." });
     setEstado({}); setRevisando(true);
     setTimeout(() => document.getElementById("resumo")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   };
   const salvar = (outro: boolean) => iniciar(async () => {
-    const r = await salvarLote({ data: dia, cliente, ...preco, itens }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
+    const r = await salvarLote({ data: dia, cliente, ...preco, itens, extras }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
     setEstado(r);
     if (!r.ok) return;
-    setItens([vazio()]); setRevisando(false); avisar(r.ok);
+    setItens([vazio()]); setExtras([]); setRevisando(false); avisar(r.ok);
     if (!outro) rota.push("/abates");
   });
 
@@ -94,6 +103,29 @@ export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: str
           <b>{qtd} animais · {numero(kg, 1)} kg · {numero(kg / 15, 2)} @{fin && ` · ${reais(total)}`}</b>
         </div>
       </fieldset>
+      {vende && <fieldset>
+        <legend>Outros itens da venda (bucho, couro…)</legend>
+        <datalist id="produtos">{PRODUTOS.map((x) => <option key={x} value={x} />)}</datalist>
+        {!!extras.length && <div className="rolagem">
+          <table className="cartoes">
+            <thead><tr><th>Item</th><th>Quantidade</th><th>Unidade</th><th>Preço (R$)</th><th className="num">Total</th><th /></tr></thead>
+            <tbody>{extras.map((item, i) => (
+              <tr key={i}>
+                <td data-rotulo="Item"><input aria-label="Item" list="produtos" value={item.produto} onChange={(e) => mudaExtra(i, "produto", e.target.value)} /></td>
+                <td data-rotulo="Quantidade"><input aria-label="Quantidade" inputMode="decimal" value={item.quantidade} onChange={(e) => mudaExtra(i, "quantidade", e.target.value)} /></td>
+                <td data-rotulo="Unidade"><select aria-label="Unidade" value={item.unidade} onChange={(e) => mudaExtra(i, "unidade", e.target.value)}>{["kg", "@", "cabeça", "L", "un"].map((u) => <option key={u}>{u}</option>)}</select></td>
+                <td data-rotulo="Preço (R$)"><Moeda aria-label="Preço do item" value={item.preco} onChange={(e) => mudaExtra(i, "preco", e.target.value)} /></td>
+                <td className="num" data-rotulo="Total">{reais(linha(item))}</td>
+                <td><button type="button" className="perigo pequeno" aria-label="Remover item" title="Remover item" onClick={() => { setRevisando(false); setExtras((l) => l.filter((_, j) => j !== i)); }}><Trash2 size={15} /></button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>}
+        <div className="topo">
+          <button type="button" className="claro" onClick={() => { setRevisando(false); setExtras((l) => [...l, extraVazio()]); }}><Plus size={16} />Adicionar item</button>
+          {!!usados.length && <b>Itens: {reais(totalExtras)}</b>}
+        </div>
+      </fieldset>}
       {estado.erro && <p className="erro" role="alert">{estado.erro}</p>}
       {revisando ? (
         <div className="revisao" id="resumo">
@@ -104,9 +136,11 @@ export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: str
             <div><dt>Animais</dt><dd>{qtd}</dd></div>
             <div><dt>Peso total</dt><dd>{numero(kg, 1)} kg · {numero(kg / 15, 2)} @</dd></div>
             <div><dt>Peso médio</dt><dd>{animais ? `${numero(kg / animais, 1)} kg` : "—"}</dd></div>
-            {fin && <div><dt>Valor total</dt><dd>{reais(total)}</dd></div>}
+            {fin && <div><dt>{usados.length ? "Valor dos animais" : "Valor total"}</dt><dd>{reais(total)}</dd></div>}
+            {!!usados.length && <><div><dt>Outros itens</dt><dd>{usados.map((i) => i.produto).join(", ")} · {reais(totalExtras)}</dd></div>
+            <div><dt>Valor total</dt><dd>{reais(total + totalExtras)}</dd></div></>}
           </dl>
-          {fin && !unit && <p className="etiqueta parcial">Sem preço: o lançamento ficará com valor zero.</p>}
+          {fin && !!kg && !unit && <p className="etiqueta parcial">Sem preço: o lançamento ficará com valor zero.</p>}
           <div className="acoes">
             <button type="button" disabled={enviando} onClick={() => salvar(false)}><Check size={17} />{enviando ? "Salvando…" : "Salvar"}</button>
             <button type="button" disabled={enviando} onClick={() => salvar(true)}>Salvar e lançar outro</button>

@@ -37,7 +37,7 @@ export default async function Abates({ searchParams }: { searchParams: Promise<R
         <h1>{excluidos ? "Abates excluídos" : "Abates"}</h1>
         <div className="acoes">
           {pode(p, "abates", "exportar") && <a className="botao claro" href={`/abates/exportar?${qsExportar}`}><Download size={17} />Exportar</a>}
-          {pode(p, "abates", "criar") && <Link className="botao" href="/abates/novo"><Plus size={17} />Lançar abate</Link>}
+          {pode(p, "abates", "criar") && <Link className="botao" href="/abates/novo"><Plus size={17} />Lançar abate e venda</Link>}
         </div>
       </div>
       <Filtros>

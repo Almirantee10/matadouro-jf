@@ -32,7 +32,7 @@ export default async function Vendas({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <div className="topo"><h1>{excluidos ? "Vendas excluídas" : "Vendas e serviços"}</h1>
-        {pode(p, "vendas", "criar") && <Link className="botao" href="/vendas/nova"><Plus size={17} />Nova venda</Link>}
+        {pode(p, "vendas", "criar") && <Link className="botao" href={pode(p, "abates", "criar") ? "/abates/novo" : "/vendas/nova"}><Plus size={17} />Nova venda</Link>}
       </div>
       <Filtros>
         <CampoPeriodo preset={per.preset} de={s.de} ate={s.ate} comTudo />
