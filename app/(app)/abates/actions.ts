@@ -44,7 +44,7 @@ export async function editarAbate(id: string, _: Estado, f: FormData): Promise<E
     if (e2) return { erro: "O abate foi salvo, mas os valores não." };
   }
   revalidatePath("/", "layout");
-  redirect("/abates");
+  redirect("/abates?ok=Alterações salvas.");
 }
 
 async function marcar(id: string, excluido_em: string | null) {

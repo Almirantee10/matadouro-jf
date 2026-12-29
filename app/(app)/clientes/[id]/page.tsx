@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { Confirmar, Formulario } from "@/components/Formulario";
+import { Confirmar } from "@/components/Formulario";
+import { FormRecebimento } from "@/components/Receber";
 import { Imprimir } from "@/components/Imprimir";
 import { exigir } from "@/lib/auth";
 import { extrato, resumo } from "@/lib/contas";
@@ -8,7 +9,7 @@ import { data, hoje, numero, reais } from "@/lib/format";
 import { pode, veFinanceiro } from "@/lib/permissoes";
 import { animais } from "@/lib/planilha";
 import { servidor } from "@/lib/supabase";
-import { excluirAnexo, excluirRecebimento, registrarRecebimento } from "./actions";
+import { excluirAnexo, excluirRecebimento } from "./actions";
 import { Anexar } from "./Anexar";
 
 export default async function Ficha({ params }: { params: Promise<{ id: string }> }) {
@@ -48,18 +49,10 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
 
       {pode(p, "financeiro", "criar") && (
         <div className="sem-impressao">
-          <Formulario acao={registrarRecebimento.bind(null, id)} botao="Registrar" limpar>
+          <section className="cartao">
             <h2>Registrar recebimento ou adiantamento</h2>
-            <div className="grade">
-              <label>Tipo<select name="tipo"><option value="recebimento">Recebimento</option><option value="adiantamento">Adiantamento</option></select></label>
-              <label>Data<input type="date" name="data" defaultValue={hoje()} required /></label>
-              <label>Valor (R$)<input name="valor" inputMode="decimal" required /></label>
-              <label>Conta<input name="conta" list="contas" placeholder="Dinheiro, BB…" /></label>
-              <label>Observação<input name="observacao" /></label>
-            </div>
-            <datalist id="contas">{[...new Set(["Dinheiro", "BB Matadouro", ...recebimentos.map((x) => x.conta).filter(Boolean)])].map((c) => <option key={c} value={c!} />)}</datalist>
-            <p className="nota">O valor quita primeiro as contas que vencem antes. O que sobrar vira crédito.</p>
-          </Formulario>
+            <FormRecebimento cliente={id} nome={cliente.nome} original={titulos.reduce((n, t) => n + (t.falta > 0 ? Number(t.valor) : 0), 0)} saldo={r.falta} hoje={hoje()} contas={recebimentos.map((x) => x.conta).filter((c): c is string => !!c)} />
+          </section>
         </div>
       )}
 
@@ -80,11 +73,11 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
         <section className="cartao rolagem sem-impressao">
           <h2>Recebimentos</h2>
           <table>
-            <thead><tr><th>Data</th><th>Tipo</th><th>Conta</th><th>Observação</th><th className="num">Valor</th><th /></tr></thead>
+            <thead><tr><th>Data</th><th>Tipo</th><th>Forma</th><th>Conta</th><th>Observação</th><th className="num">Valor</th><th /></tr></thead>
             <tbody>{recebimentos.map((x) => (
               <tr key={x.id}>
-                <td>{data(x.data)}</td><td>{x.tipo === "adiantamento" ? "Adiantamento" : "Recebimento"}</td><td>{x.conta ?? "—"}</td><td>{x.observacao ?? "—"}</td>
-                <td className="num">{reais(Number(x.valor))}</td>
+                <td>{data(x.data)}</td><td>{x.tipo === "adiantamento" ? "Adiantamento" : "Recebimento"}</td><td>{x.forma ?? "—"}</td><td>{x.conta ?? "—"}</td><td>{x.observacao ?? "—"}</td>
+                <td className="num">{reais(Number(x.valor))}{Number(x.desconto) > 0 && <span className="nota"> · desc. {reais(Number(x.desconto))}</span>}{Number(x.juros_multa) > 0 && <span className="nota"> · juros {reais(Number(x.juros_multa))}</span>}</td>
                 <td>{pode(p, "financeiro", "excluir") && <Confirmar acao={excluirRecebimento.bind(null, x.id)} texto="Excluir" pergunta="Excluir este recebimento? O saldo será recalculado." />}</td>
               </tr>
             ))}</tbody>

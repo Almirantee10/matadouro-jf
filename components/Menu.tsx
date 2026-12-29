@@ -1,16 +1,58 @@
 "use client";
+import { Beef, ChartColumn, ClipboardList, FileUp, HandCoins, History, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ShoppingCart, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
-export function Menu({ itens, nome, sair }: { itens: { href: string; nome: string }[]; nome: string; sair: () => Promise<void> }) {
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History };
+export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES };
+
+export function Menu({ itens, nome, sair }: { itens: ItemMenu[]; nome: string; sair: () => Promise<void> }) {
   const atual = usePathname();
+  const busca = useSearchParams().toString();
+  const rota = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [recolhido, setRecolhido] = useState(false);
   const ativo = [...itens].sort((a, b) => b.href.length - a.href.length).find((i) => atual === i.href || atual.startsWith(i.href + "/"))?.href;
+
+  useEffect(() => { setRecolhido(localStorage.getItem("menu") === "recolhido"); }, []);
+  useEffect(() => { setAberto(false); }, [atual]);
+  // Guarda os filtros de cada tela para quem volta a ela pelo menu.
+  useEffect(() => {
+    const limpa = new URLSearchParams(busca);
+    ["ok", "editar", "pagina"].forEach((k) => limpa.delete(k));
+    sessionStorage.setItem(`filtros:${atual}`, limpa.toString());
+  }, [atual, busca]);
+
+  const alternar = () => { localStorage.setItem("menu", recolhido ? "aberto" : "recolhido"); setRecolhido(!recolhido); };
+  const grupos = [...new Set(itens.map((i) => i.grupo))];
+
   return (
-    <nav className="menu">
-      <img src="/logo.png" alt="Grupo JF" />
-      {itens.map((i) => <Link key={i.href} href={i.href} aria-current={i.href === ativo ? "page" : undefined}>{i.nome}</Link>)}
-      <form action={sair}><button>Sair</button></form>
-      <p className="rodape">{nome}<br />Desenvolvido por No Negócio</p>
+    <nav className={["menu", aberto && "aberto", recolhido && "recolhido"].filter(Boolean).join(" ")} aria-label="Menu principal">
+      <div className="menu-topo">
+        <img src="/logo.png" alt="Grupo JF" />
+        <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
+        <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
+      </div>
+      <div className="menu-itens">
+        {grupos.map((g) => (
+          <div key={g} className="menu-grupo">
+            <p>{g}</p>
+            {itens.filter((i) => i.grupo === g).map((i) => {
+              const Icone = ICONES[i.icone];
+              return (
+                <Link key={i.href} href={i.href} title={i.nome} aria-current={i.href === ativo ? "page" : undefined}
+                  onClick={(e) => { const f = sessionStorage.getItem(`filtros:${i.href}`); if (f && !e.metaKey && !e.ctrlKey && !e.defaultPrevented) { e.preventDefault(); rota.push(`${i.href}?${f}`); } }}>
+                  <Icone size={18} aria-hidden /><span>{i.nome}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+        <form action={sair}><button title="Sair"><LogOut size={18} aria-hidden /><span>Sair</span></button></form>
+        <button type="button" className="so-computador" onClick={alternar} title={recolhido ? "Expandir menu" : "Recolher menu"} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}><PanelLeft size={18} aria-hidden /><span>Recolher</span></button>
+        <p className="rodape">{nome}<br />Desenvolvido por No Negócio</p>
+      </div>
     </nav>
   );
 }

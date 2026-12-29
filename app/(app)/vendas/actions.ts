@@ -9,7 +9,7 @@ import { servidor } from "@/lib/supabase";
 
 export type ItemVenda = { produto: string; quantidade: string; unidade: string; preco: string };
 
-export async function salvarVenda(v: { id: string | null; cliente: string; data: string; vencimento: string; obs: string; itens: ItemVenda[] }): Promise<Estado> {
+export async function salvarVenda(v: { id: string | null; cliente: string; data: string; vencimento: string; obs: string; itens: ItemVenda[] }, outra = false): Promise<Estado> {
   const p = await exigir("vendas", v.id ? "editar" : "criar");
   if (!veFinanceiro(p)) return { erro: "Sem permissão." };
   if (!v.cliente || !v.data || !v.vencimento) return { erro: "Preencha cliente, data e vencimento." };
@@ -19,7 +19,8 @@ export async function salvarVenda(v: { id: string | null; cliente: string; data:
   const { error } = await sb.rpc("salvar_venda", { p_id: v.id, p_cliente: v.cliente, p_data: v.data, p_vencimento: v.vencimento, p_obs: v.obs.trim() || null, p_itens: itens });
   if (error) return { erro: "Não foi possível salvar. Confira os dados e sua permissão." };
   revalidatePath("/", "layout");
-  redirect("/vendas");
+  if (outra) return { ok: "Venda salva." };
+  redirect("/vendas?ok=Venda salva.");
 }
 
 async function marcar(id: string, excluido_em: string | null) {

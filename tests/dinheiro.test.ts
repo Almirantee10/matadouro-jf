@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { emAberto, extrato, faixa, resumo, type Titulo } from "../lib/contas";
+import { abate, atrasoDe, contas, emAberto, extrato, faixa, resumo, situacao, type Titulo } from "../lib/contas";
+import { baldes, periodo, variacao } from "../lib/periodo";
 import { lerVendas } from "../lib/planilha-vendas";
 
 const d = (m: number, dia: number) => new Date(Date.UTC(2026, m - 1, dia));
@@ -44,4 +45,31 @@ test("tabela de acerto confirma o mês pago quando o total bate", () => {
     [null, null, null, "Outubro", 50, 999, 949, d(11, 7)],
   ] }]);
   expect(vendas.map((v) => v.quitado)).toEqual([true, true, false]);
+});
+
+test("contas por cliente e mês, desconto e juros", () => {
+  const titulos = [t({ pago: 100, falta: 0 }), t({ id: "2", pago: 20, falta: 80 }), t({ id: "3", data: "2026-12-05", vencimento: "2026-12-20", pago: 0 })];
+  const [nov, dez] = contas(titulos, "2026-12-01");
+  expect([nov.valor, nov.pago, nov.falta, nov.vencido, situacao(nov)]).toEqual([200, 120, 80, 80, "vencida"]);
+  expect([dez.falta, dez.vencido, situacao(dez)]).toEqual([100, 0, "avencer"]);
+  expect(situacao({ falta: 10, vencido: 0, pago: 5 })).toBe("parcial");
+  expect(situacao({ falta: 0, vencido: 0, pago: 5 })).toBe("recebida");
+  expect(abate({ valor: 95, desconto: 10, juros_multa: 5 })).toBe(100);
+  expect(atrasoDe("2026-11-24", "2026-12-01")).toBe(0);
+  expect(atrasoDe("2026-11-23", "2026-12-01")).toBe(1);
+  expect(atrasoDe("2026-09-01", "2026-12-01")).toBe(4);
+  expect(atrasoDe("2026-12-01", "2026-12-01")).toBe(-1);
+});
+
+test("períodos e comparação", () => {
+  expect(periodo({ periodo: "mes" }, "2026-03-31", "ano")).toMatchObject({ de: "2026-03-01", ate: "2026-03-31", anterior: { de: "2026-02-01", ate: "2026-02-28" } });
+  expect(periodo({ periodo: "mes_anterior" }, "2026-01-15", "ano")).toMatchObject({ de: "2025-12-01", ate: "2025-12-31", anterior: { de: "2025-11-01", ate: "2025-11-30" } });
+  expect(periodo({ periodo: "semana" }, "2026-12-29", "ano")).toMatchObject({ de: "2026-12-28", ate: "2026-12-29" });
+  expect(periodo({ periodo: "ontem" }, "2026-01-01", "ano").de).toBe("2025-12-31");
+  expect(periodo({ periodo: "personalizado", de: "2026-05-10", ate: "2026-05-01" }, "2026-12-29", "ano")).toMatchObject({ de: "2026-05-01", ate: "2026-05-10", anterior: { de: "2026-04-21", ate: "2026-04-30" } });
+  expect(periodo({}, "2026-12-29", "tudo").anterior).toBeNull();
+  expect(baldes({ de: "2026-01-01", ate: "2026-12-29" })).toHaveLength(12);
+  expect(baldes({ de: "2026-02-27", ate: "2026-03-02" }).map((b) => b.rotulo)).toEqual(["27/02", "28/02", "01/03", "02/03"]);
+  expect(variacao(150, 100)).toBe(50);
+  expect(variacao(1, 0)).toBeNull();
 });

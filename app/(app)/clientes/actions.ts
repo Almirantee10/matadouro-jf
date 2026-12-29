@@ -14,7 +14,7 @@ export async function salvarCliente(id: string | null, _: Estado, f: FormData): 
   const { error } = id ? await sb.from("clientes").update(dados).eq("id", id) : await sb.from("clientes").insert(dados);
   if (error) return { erro: error.code === "23505" ? "Já existe um cliente com este nome." : "Não foi possível salvar." };
   revalidatePath("/", "layout");
-  if (id) redirect("/clientes");
+  if (id) redirect("/clientes?ok=Cadastro atualizado.");
   return { ok: "Cliente cadastrado." };
 }
 
@@ -27,3 +27,15 @@ async function marcar(id: string, excluido_em: string | null) {
 }
 export async function excluirCliente(id: string) { await marcar(id, new Date().toISOString()); }
 export async function restaurarCliente(id: string) { await marcar(id, null); }
+
+/** Cadastro só com o nome, sem sair do lançamento. */
+export async function criarClienteRapido(nome: string): Promise<{ id?: string; erro?: string }> {
+  await exigir("clientes", "criar");
+  const limpo = nome.trim();
+  if (!limpo) return { erro: "Informe o nome." };
+  const sb = await servidor();
+  const { data, error } = await sb.from("clientes").insert({ nome: limpo }).select("id").single();
+  if (error) return { erro: error.code === "23505" ? "Já existe um cliente com este nome." : "Não foi possível cadastrar." };
+  revalidatePath("/", "layout");
+  return { id: data.id };
+}

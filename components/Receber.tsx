@@ -1,0 +1,69 @@
+"use client";
+import { Check } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { registrarRecebimento } from "@/app/(app)/clientes/[id]/actions";
+import { enviarComprovante } from "@/lib/comprovante";
+import { lerNumero, numero, reais } from "@/lib/format";
+import { avisar } from "./Aviso";
+import type { Estado } from "./Formulario";
+import { Moeda } from "./Moeda";
+import { useNaoSalvo } from "./useNaoSalvo";
+
+export const FORMAS = ["Pix", "Dinheiro", "Transferência", "Boleto", "Cheque", "Cartão"];
+
+/** Baixa de um cliente: total ou parcial, com desconto, juros e comprovante. */
+export function FormRecebimento({ cliente, nome, original, saldo, hoje, contas, sugerido, aoSalvar, aoMexer }: {
+  cliente: string; nome: string; original: number; saldo: number; hoje: string; contas: string[]; sugerido?: number; aoSalvar?: () => void; aoMexer?: (v: boolean) => void;
+}) {
+  const inicial = sugerido ? numero(sugerido, 2) : "";
+  const [tipo, setTipo] = useState("recebimento");
+  const [v, setV] = useState({ valor: inicial, desconto: "", juros: "" });
+  const [estado, setEstado] = useState<Estado>({});
+  const [mexido, setMexido] = useState(false);
+  const [enviando, iniciar] = useTransition();
+  const ref = useRef<HTMLFormElement>(null);
+  useNaoSalvo(mexido && !enviando);
+  const marcar = (x: boolean) => { setMexido(x); aoMexer?.(x); };
+  const abatido = (lerNumero(v.valor) ?? 0) + (lerNumero(v.desconto) ?? 0) - (lerNumero(v.juros) ?? 0);
+  const resta = Math.round((saldo - abatido) * 100) / 100;
+
+  return (
+    <form ref={ref} className="form-baixa" onInput={() => marcar(true)} onSubmit={(e) => {
+      e.preventDefault();
+      const form = e.currentTarget, dados = new FormData(form);
+      const arquivo = dados.get("comprovante") as File | null;
+      dados.delete("comprovante");
+      iniciar(async () => {
+        const r = await registrarRecebimento(cliente, dados).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
+        setEstado(r);
+        if (!r.ok) return;
+        const falha = arquivo?.size ? await enviarComprovante(cliente, arquivo) : null;
+        avisar(falha ? `${r.ok} O comprovante não foi anexado: ${falha}` : r.ok, falha ? "erro" : "ok");
+        form.reset(); setV({ valor: "", desconto: "", juros: "" }); setTipo("recebimento"); marcar(false);
+        aoSalvar?.();
+      });
+    }}>
+      <dl className="resumo-baixa"><div><dt>Cliente</dt><dd>{nome}</dd></div><div><dt>Valor original</dt><dd>{reais(original)}</dd></div><div><dt>Saldo pendente</dt><dd>{reais(saldo)}</dd></div></dl>
+      <div className="grade">
+        <label>Tipo<select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="recebimento">Recebimento</option><option value="adiantamento">Adiantamento</option></select></label>
+        <label>Valor recebido (R$)<Moeda name="valor" required value={v.valor} onChange={(e) => setV({ ...v, valor: e.target.value })} /></label>
+        <label>Data do recebimento<input type="date" name="data" defaultValue={hoje} max={hoje} required /></label>
+        <label>Forma de pagamento<select name="forma" defaultValue=""><option value="">—</option>{FORMAS.map((f) => <option key={f}>{f}</option>)}</select></label>
+        <label>Conta de entrada<input name="conta" list="contas-caixa" placeholder="Dinheiro, BB…" /></label>
+        {tipo === "recebimento" && <>
+          <label>Desconto (R$)<Moeda name="desconto" value={v.desconto} onChange={(e) => setV({ ...v, desconto: e.target.value })} /></label>
+          <label>Juros e multa (R$)<Moeda name="juros" value={v.juros} onChange={(e) => setV({ ...v, juros: e.target.value })} /></label>
+        </>}
+        <label>Observações<input name="observacao" /></label>
+        <label>Comprovante (opcional)<input type="file" name="comprovante" accept="application/pdf,image/*" /></label>
+      </div>
+      <datalist id="contas-caixa">{[...new Set(["Dinheiro", "BB Matadouro", ...contas])].map((c) => <option key={c} value={c} />)}</datalist>
+      {tipo === "recebimento" && saldo > 0 && <div className="acoes"><button type="button" className="claro pequeno" onClick={() => { setV({ ...v, valor: numero(saldo - (lerNumero(v.desconto) ?? 0) + (lerNumero(v.juros) ?? 0), 2) }); marcar(true); }}>Receber tudo</button>
+        {abatido > 0 && <span className={resta < 0 ? "erro" : "nota"}>{resta < 0 ? `${reais(-resta)} acima do saldo` : `Saldo depois: ${reais(resta)}`}</span>}</div>}
+      <p className="nota">O pagamento quita primeiro as contas deste cliente que vencem antes.</p>
+      {estado.erro && <p className="erro" role="alert">{estado.erro}</p>}
+      {estado.repetido && <label className="linha"><input type="checkbox" name="repetir" />É outro pagamento, registrar mesmo assim</label>}
+      <div><button disabled={enviando}><Check size={17} />{enviando ? "Salvando…" : "Registrar recebimento"}</button></div>
+    </form>
+  );
+}

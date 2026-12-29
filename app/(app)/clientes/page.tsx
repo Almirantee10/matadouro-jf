@@ -1,4 +1,6 @@
+import { Eye, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { Mais } from "@/components/Mais";
 import { Confirmar, Formulario } from "@/components/Formulario";
 import { exigir } from "@/lib/auth";
 import { listarClientes } from "@/lib/dados";
@@ -32,17 +34,18 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         </Formulario>
       )}
       <section className="cartao rolagem">
-        <table>
+        <table className="cartoes">
           <thead><tr><th>Nome</th><th>Tipo</th><th>Telefone</th><th className="num">Prazo</th><th /></tr></thead>
           <tbody>{lista.map((c) => (
             <tr key={c.id}>
-              <td>{veFinanceiro(p) && !excluidos ? <Link href={`/clientes/${c.id}`}>{c.nome}</Link> : c.nome}{c.inativo && <> <span className="etiqueta pendente">Inativo</span></>}</td><td>{c.tipo ?? "—"}</td><td>{c.telefone ?? "—"}</td><td className="num">{c.prazo_dias} dias</td>
-              <td><div className="acoes">
-                {excluidos ? <Confirmar acao={restaurarCliente.bind(null, c.id)} texto="Restaurar" pergunta={`Restaurar ${c.nome}?`} className="claro pequeno" /> : <>
-                  {pode(p, "clientes", "editar") && <Link className="botao claro pequeno" href={`/clientes?editar=${c.id}`}>Editar</Link>}
-                  {pode(p, "clientes", "excluir") && <Confirmar acao={excluirCliente.bind(null, c.id)} texto="Excluir" pergunta={`Excluir ${c.nome}? Os abates já lançados são mantidos.`} />}
+              <td className="titulo-cartao">{veFinanceiro(p) && !excluidos ? <Link href={`/clientes/${c.id}`}>{c.nome}</Link> : c.nome}{c.inativo && <> <span className="etiqueta inativo">Inativo</span></>}</td><td data-rotulo="Tipo">{c.tipo ?? "—"}</td><td data-rotulo="Telefone">{c.telefone ?? "—"}</td><td className="num" data-rotulo="Prazo">{c.prazo_dias} dias</td>
+              <td className="acoes-cartao"><Mais>
+                {excluidos ? <Confirmar acao={restaurarCliente.bind(null, c.id)} texto={<><RotateCcw size={16} />Restaurar</>} pergunta={`Restaurar ${c.nome}?`} className="claro" /> : <>
+                  {veFinanceiro(p) && <Link href={`/clientes/${c.id}`}><Eye size={16} />Visualizar e histórico</Link>}
+                  {pode(p, "clientes", "editar") && <Link href={`/clientes?editar=${c.id}`}><Pencil size={16} />Editar</Link>}
+                  {pode(p, "clientes", "excluir") && <Confirmar acao={excluirCliente.bind(null, c.id)} texto={<><Trash2 size={16} />Excluir</>} pergunta={`Excluir ${c.nome}? Os abates já lançados são mantidos.`} className="perigo" />}
                 </>}
-              </div></td>
+              </Mais></td>
             </tr>
           ))}</tbody>
         </table>

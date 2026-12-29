@@ -4,16 +4,19 @@ export type Titulo = {
   tipo: "abate" | "venda"; id: string; cliente_id: string; data: string; vencimento: string;
   descricao: string; valor: number; quitado: boolean; pago: number; falta: number;
 };
-export type Recebimento = { id: string; cliente_id: string; data: string; valor: number; tipo: string; conta: string | null; observacao: string | null };
+export type Recebimento = { id: string; cliente_id: string; data: string; valor: number; tipo: string; conta: string | null; observacao: string | null; forma?: string | null; desconto?: number; juros_multa?: number };
 
 const soma = <T>(l: T[], f: (x: T) => number) => Math.round(l.reduce((s, x) => s + Number(f(x)), 0) * 100) / 100;
 export const dias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 86400000);
+
+/** Quanto o recebimento abate da dívida: valor + desconto − juros e multa. */
+export const abate = (r: { valor: number; desconto?: number; juros_multa?: number }) => Number(r.valor) + Number(r.desconto ?? 0) - Number(r.juros_multa ?? 0);
 
 export function resumo(titulos: Titulo[], recebimentos: Recebimento[], hoje: string) {
   const falta = soma(titulos, (t) => t.falta);
   const vencido = soma(titulos.filter((t) => t.vencimento < hoje), (t) => t.falta);
   const usado = soma(titulos.filter((t) => !t.quitado), (t) => t.pago);
-  const credito = Math.max(0, soma([soma(recebimentos, (r) => r.valor), -usado], (x) => x));
+  const credito = Math.max(0, soma([soma(recebimentos, abate), -usado], (x) => x));
   return { falta, vencido, credito };
 }
 
@@ -53,7 +56,7 @@ export function extrato(titulos: Titulo[], recebimentos: Recebimento[]): Movimen
     linhas.set(k, l);
   }
   for (const r of recebimentos) {
-    linhas.set(`${r.data}|1|${r.id}`, { data: r.data, texto: `${r.tipo === "adiantamento" ? "Adiantamento" : "Recebimento"}${r.conta ? ` em ${r.conta}` : ""}`, debito: 0, credito: Number(r.valor), n: 0 });
+    linhas.set(`${r.data}|1|${r.id}`, { data: r.data, texto: `${r.tipo === "adiantamento" ? "Adiantamento" : "Recebimento"}${r.conta ? ` em ${r.conta}` : ""}`, debito: 0, credito: soma([r], abate), n: 0 });
   }
   let saldo = 0;
   return [...linhas.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, { n: _n, ...l }]) => {
@@ -61,3 +64,46 @@ export function extrato(titulos: Titulo[], recebimentos: Recebimento[]): Movimen
     return { ...l, saldo };
   });
 }
+
+/** Saldo em aberto e vencido de um conjunto de títulos. */
+export const resumoCliente = (titulos: Titulo[], hoje: string) => ({
+  falta: soma(titulos, (t) => t.falta),
+  vencido: soma(titulos.filter((t) => t.vencimento < hoje), (t) => t.falta),
+});
+
+/** Dinheiro que entrou: recebimentos registrados e o que foi pago na hora. */
+export const entradas = (titulos: Titulo[], recebimentos: Recebimento[]) => [
+  ...recebimentos.map((r) => ({ data: r.data, valor: Number(r.valor) })),
+  ...titulos.filter((t) => t.quitado).map((t) => ({ data: t.data, valor: Number(t.valor) })),
+];
+
+export type Conta = {
+  chave: string; cliente_id: string; tipo: "abate" | "venda"; referencia: string; lancamento: string; vencimento: string;
+  valor: number; pago: number; falta: number; vencido: number;
+  itens: { data: string; vencimento: string; descricao: string; valor: number; pago: number; falta: number }[];
+};
+export type Situacao = "recebida" | "vencida" | "parcial" | "avencer";
+
+/** Uma conta por cliente, mês e tipo, incluindo as já recebidas. */
+export function contas(titulos: Titulo[], hoje: string): Conta[] {
+  const grupos = new Map<string, Conta>();
+  for (const t of titulos) {
+    const referencia = `${t.tipo === "abate" ? "Abates" : "Vendas"} de ${MESES[Number(t.data.slice(5, 7)) - 1].toLowerCase()}/${t.data.slice(0, 4)}`;
+    const chave = `${t.cliente_id}|${referencia}`;
+    const g = grupos.get(chave) ?? { chave, cliente_id: t.cliente_id, tipo: t.tipo, referencia, lancamento: t.data, vencimento: "", valor: 0, pago: 0, falta: 0, vencido: 0, itens: [] };
+    g.itens.push({ data: t.data, vencimento: t.vencimento, descricao: t.descricao, valor: Number(t.valor), pago: Number(t.pago), falta: Number(t.falta) });
+    if (t.data < g.lancamento) g.lancamento = t.data;
+    grupos.set(chave, g);
+  }
+  for (const g of grupos.values()) {
+    const abertos = g.itens.filter((i) => i.falta > 0);
+    g.vencimento = (abertos.length ? abertos : g.itens).reduce((m, i) => (!m || i.vencimento < m ? i.vencimento : m), "");
+    g.valor = soma(g.itens, (i) => i.valor); g.pago = soma(g.itens, (i) => i.pago); g.falta = soma(g.itens, (i) => i.falta);
+    g.vencido = soma(abertos.filter((i) => i.vencimento < hoje), (i) => i.falta);
+  }
+  return [...grupos.values()];
+}
+export const situacao = (c: Pick<Conta, "falta" | "vencido" | "pago">): Situacao => (c.falta <= 0 ? "recebida" : c.vencido > 0 ? "vencida" : c.pago > 0 ? "parcial" : "avencer");
+
+export const ATRASOS = [{ nome: "1 a 7 dias", min: 1, max: 7 }, { nome: "8 a 15 dias", min: 8, max: 15 }, { nome: "16 a 30 dias", min: 16, max: 30 }, { nome: "31 a 60 dias", min: 31, max: 60 }, { nome: "Acima de 60", min: 61, max: Infinity }];
+export const atrasoDe = (vencimento: string, hoje: string) => ATRASOS.findIndex((a) => { const d = dias(vencimento, hoje); return d >= a.min && d <= a.max; });

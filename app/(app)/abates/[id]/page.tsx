@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Formulario } from "@/components/Formulario";
+import { Moeda } from "@/components/Moeda";
 import { exigir } from "@/lib/auth";
 import { listarClientes, type Abate } from "@/lib/dados";
 import { veFinanceiro } from "@/lib/permissoes";
@@ -31,8 +32,8 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           <label>Sexo<select name="sexo" defaultValue={a.sexo ?? ""}><option value="">—</option><option value="F">Fêmea</option><option value="M">Macho</option></select></label>
           {fin && <>
             <label>Cobrar por<select name="unidade" defaultValue={v?.unidade ?? "arroba"}><option value="arroba">Arroba</option><option value="quilo">Quilo</option><option value="animal">Animal</option></select></label>
-            <label>Preço do cliente<input name="preco" inputMode="decimal" defaultValue={br(v?.preco_cliente)} /></label>
-            <label>Preço da @ Agro JF<input name="precoAgro" inputMode="decimal" defaultValue={br(v?.preco_agro)} /></label>
+            <label>Preço do cliente<Moeda name="preco" defaultValue={br(v?.preco_cliente)} /></label>
+            <label>Preço da @ Agro JF<Moeda name="precoAgro" defaultValue={br(v?.preco_agro)} /></label>
             <label>Conta de recebimento<input name="conta" defaultValue={v?.conta ?? ""} /></label>
             <label className="linha"><input type="checkbox" name="recebido" defaultChecked={v?.recebido} />Pago na hora (sem registrar recebimento)</label>
           </>}

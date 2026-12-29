@@ -1,17 +1,21 @@
 import { redirect } from "next/navigation";
+import { CampoPeriodo, Filtros } from "@/components/Filtros";
 import { Grafico, type Formato } from "@/components/Grafico";
+import { Indicador } from "@/components/Indicador";
 import { exigir } from "@/lib/auth";
-import { listarAbates, listarClientes, listarTitulos, type Abate } from "@/lib/dados";
-import { data, hoje, MESES, numero, reais } from "@/lib/format";
-import { paginaInicial, pode, veFinanceiro } from "@/lib/permissoes";
+import { entradas, resumoCliente } from "@/lib/contas";
+import { listarAbates, listarClientes, listarRecebimentos, listarTitulos, type Abate } from "@/lib/dados";
+import { data, hoje, numero, reais } from "@/lib/format";
 import { CORES, paleta } from "@/lib/graficos";
+import { baldes, dentro, periodo, variacao, type Intervalo } from "@/lib/periodo";
+import { paginaInicial, pode, veFinanceiro } from "@/lib/permissoes";
 import { animais } from "@/lib/planilha";
 
-const METRICAS = {
-  animais: { nome: "Animais", fmt: (v: number) => numero(v, v % 1 ? 1 : 0), de: (l: Abate[]) => animais(l) },
-  quilos: { nome: "Quilos", fmt: (v: number) => numero(v), de: (l: Abate[]) => l.reduce((s, a) => s + Number(a.peso_kg), 0) },
-  arrobas: { nome: "Arrobas", fmt: (v: number) => numero(v), de: (l: Abate[]) => l.reduce((s, a) => s + Number(a.peso_kg) / 15, 0) },
-  faturamento: { nome: "Faturamento", fmt: reais, de: (l: Abate[]) => l.reduce((s, a) => s + Number(a.abate_valores?.valor ?? 0), 0) },
+const kg = (l: Abate[]) => l.reduce((s, a) => s + Number(a.peso_kg), 0);
+const METRICAS: Record<string, { nome: string; formato: Formato; de: (l: Abate[]) => number }> = {
+  animais: { nome: "Animais", formato: "numero", de: (l) => animais(l) },
+  quilos: { nome: "Quilos", formato: "kg", de: kg },
+  arrobas: { nome: "Arrobas", formato: "arroba", de: (l) => kg(l) / 15 },
 };
 
 export default async function Painel({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -19,43 +23,71 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   if (!pode(p, "painel", "ver")) redirect(paginaInicial(p));
   const fin = veFinanceiro(p);
   const s = await searchParams;
-  const ano = /^\d{4}$/.test(s.ano ?? "") ? s.ano! : hoje().slice(0, 4);
-  const chave = (s.ver && s.ver in METRICAS && (fin || s.ver !== "faturamento") ? s.ver : "animais") as keyof typeof METRICAS;
-  const metrica = METRICAS[chave];
-  const [lista, clientes, todos] = await Promise.all([
-    listarAbates({ de: `${ano}-01-01`, ate: `${ano}-12-31`, cliente: s.cliente }, fin), listarClientes(), fin ? listarTitulos(s.cliente) : [],
+  const agora = hoje();
+  const per = periodo(s, agora, "ano");
+  const ver = s.ver && s.ver in METRICAS ? s.ver : "animais";
+  const metrica = METRICAS[ver];
+  const [abates, clientes, titulos, recebimentos] = await Promise.all([
+    listarAbates({ cliente: s.cliente }, fin), listarClientes(), fin ? listarTitulos(s.cliente) : [], fin ? listarRecebimentos(s.cliente) : [],
   ]);
-  const titulos = todos.filter((t) => t.data.startsWith(ano));
-  const soma = (f: (t: (typeof titulos)[number]) => number) => titulos.reduce((n, t) => n + Number(f(t)), 0);
-
-  const porMes = MESES.map((_, i) => metrica.de(lista.filter((a) => Number(a.data.slice(5, 7)) === i + 1)));
-  const cores = paleta(clientes.map((c) => c.id));
-  const porCliente = clientes.map((c) => ({ nome: c.nome, cor: cores.get(c.id)!, v: metrica.de(lista.filter((a) => a.cliente_id === c.id)) }))
-    .filter((c) => c.v > 0).sort((a, b) => b.v - a.v);
-  const formato: Formato = chave === "faturamento" ? "reais" : chave === "quilos" ? "kg" : chave === "arrobas" ? "arroba" : "numero";
+  const caixa = entradas(titulos, recebimentos);
+  const soma = (l: { valor: number }[]) => l.reduce((n, x) => n + Number(x.valor), 0);
+  const nos = <T,>(l: T[], d: (x: T) => string, i: Intervalo) => l.filter((x) => dentro(d(x), i));
+  const atual = { abates: nos(abates, (a) => a.data, per), titulos: nos(titulos, (t) => t.data, per), caixa: nos(caixa, (c) => c.data, per) };
+  const antes = per.anterior && { abates: nos(abates, (a) => a.data, per.anterior), titulos: nos(titulos, (t) => t.data, per.anterior), caixa: nos(caixa, (c) => c.data, per.anterior) };
+  const faixas = baldes(per);
+  const porFaixa = <T,>(l: T[], d: (x: T) => string, f: (l: T[]) => number, lista = faixas) => lista.map((b) => f(nos(l, d, b)));
+  const serieAbates = (f: (l: Abate[]) => number) => porFaixa(atual.abates, (a) => a.data, f);
+  const compara = (f: (l: Abate[]) => number) => (antes ? variacao(f(atual.abates), f(antes.abates)) : undefined);
+  const medio = (l: Abate[]) => (animais(l) ? kg(l) / animais(l) : 0);
+  const n = animais(atual.abates);
+  const filtro = new URLSearchParams({ de: per.de, ate: per.ate, ...(s.cliente && { cliente: s.cliente }) }).toString();
+  const verAbates = pode(p, "abates", "ver") ? `/abates?periodo=personalizado&${filtro}` : undefined;
+  const verReceber = fin && pode(p, "financeiro", "ver") ? `/receber?${new URLSearchParams(s.cliente ? { cliente: s.cliente } : {})}` : undefined;
   const exportar = pode(p, "painel", "exportar");
-  const n = animais(lista);
-  const kg = METRICAS.quilos.de(lista);
-  const kpis = [
-    ["Animais abatidos", METRICAS.animais.fmt(n)],
-    ["Arrobas", numero(kg / 15)],
-    ["Peso médio por animal", n ? `${numero(kg / n, 1)} kg` : "—"],
-    ...(fin ? [["Faturamento com abates", reais(METRICAS.faturamento.de(lista))], ["Outras vendas e serviços", reais(soma((t) => (t.tipo === "venda" ? t.valor : 0)))], ["Recebido", reais(soma((t) => t.pago))], ["Em aberto", reais(soma((t) => t.falta))]] : []),
+  const cores = paleta(clientes.map((c) => c.id));
+  const porCliente = clientes.map((c) => ({ nome: c.nome, cor: cores.get(c.id)!, v: metrica.de(atual.abates.filter((a) => a.cliente_id === c.id)), r: soma(atual.titulos.filter((t) => t.cliente_id === c.id)) }));
+  const ranking = (campo: "v" | "r") => porCliente.filter((c) => c[campo] > 0).sort((a, b) => b[campo] - a[campo]).slice(0, 10);
+  // Comparação alinhada pela posição: 1º dia (ou mês) de cada período.
+  const faixasAntes = per.anterior ? baldes(per.anterior) : [];
+  const comparar = (nome: string, agoraV: number[], antesV: number[]) => [
+    { nome, cor: CORES[0], v: agoraV },
+    ...(antesV.some((v) => v) ? [{ nome: "Período anterior", cor: CORES[1], v: faixas.map((_, i) => antesV[i] ?? null) }] : []),
   ];
+  const saldo = resumoCliente(titulos, agora);
 
   return (
     <>
-      <div className="topo"><h1>Painel {ano}</h1>{lista[0] && <span className="nota">Último abate: {data(lista[0].data)}</span>}</div>
-      <form className="cartao grade filtros">
-        <label>Ano<input name="ano" type="number" min="2020" max="2100" defaultValue={ano} /></label>
+      <div className="topo"><h1>Painel</h1><span className="nota">{data(per.de)} a {data(per.ate)}{abates[0] && ` · último abate ${data(abates[0].data)}`}</span></div>
+      <Filtros>
+        <CampoPeriodo preset={per.preset} de={per.de} ate={per.ate} />
         <label>Cliente<select name="cliente" defaultValue={s.cliente ?? ""}><option value="">Todos</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-        <label>Ver gráficos em<select name="ver" defaultValue={chave}>{Object.entries(METRICAS).filter(([k]) => fin || k !== "faturamento").map(([k, m]) => <option key={k} value={k}>{m.nome}</option>)}</select></label>
-        <button>Aplicar</button>
-      </form>
-      <div className="grade kpis">{kpis.map(([nome, v]) => <div className="cartao" key={nome}><span className="nota">{nome}</span><span className="kpi">{v}</span></div>)}</div>
+        <label>Produção em<select name="ver" defaultValue={ver}>{Object.entries(METRICAS).map(([k, m]) => <option key={k} value={k}>{m.nome}</option>)}</select></label>
+      </Filtros>
+
+      {fin && <>
+        <h2 className="secao">Financeiro</h2>
+        <div className="grade kpis indicadores">
+          <Indicador nome="Faturamento" valor={reais(soma(atual.titulos))} delta={antes ? variacao(soma(atual.titulos), soma(antes.titulos)) : undefined} evolucao={porFaixa(atual.titulos, (t) => t.data, soma)} href={verAbates} />
+          <Indicador nome="Recebido no período" valor={reais(soma(atual.caixa))} delta={antes ? variacao(soma(atual.caixa), soma(antes.caixa)) : undefined} evolucao={porFaixa(atual.caixa, (c) => c.data, soma)} href={verReceber} />
+          <Indicador nome="A receber hoje" valor={reais(saldo.falta)} href={verReceber} tom="avencer" />
+          <Indicador nome="Vencido hoje" valor={reais(saldo.vencido)} href={verReceber && `${verReceber}&aba=vencidas`} tom="vencida" />
+        </div>
+      </>}
+      <h2 className="secao">Operação</h2>
+      <div className="grade kpis indicadores">
+        <Indicador nome="Animais abatidos" valor={numero(n, n % 1 ? 1 : 0)} delta={compara((l) => animais(l))} evolucao={serieAbates((l) => animais(l))} href={verAbates} />
+        <Indicador nome="Peso total" valor={`${numero(kg(atual.abates))} kg`} delta={compara(kg)} nota={`${numero(kg(atual.abates) / 15)} @`} evolucao={serieAbates(kg)} href={verAbates} />
+        <Indicador nome="Peso médio por animal" valor={n ? `${numero(medio(atual.abates), 1)} kg` : "—"} delta={compara(medio)} evolucao={serieAbates(medio).filter((v) => v)} href={verAbates} />
+      </div>
+
       <div className="duas">
-        <Grafico titulo={`${metrica.nome} por mês`} rotulos={MESES} series={[{ nome: metrica.nome, cor: CORES[0], v: porMes }]} formato={formato} exportar={exportar} tipos={["barras", "linha", "tabela"]} />
-        <Grafico titulo={`${metrica.nome} por cliente`} rotulos={porCliente.map((c) => c.nome)} cores={porCliente.map((c) => c.cor)} series={[{ nome: metrica.nome, cor: CORES[0], v: porCliente.map((c) => c.v) }]} formato={formato} exportar={exportar} tipos={["horizontal", "rosca", "tabela"]} />
+        {fin && <Grafico largo titulo="Faturamento e recebimentos" rotulos={faixas.map((f) => f.rotulo)} formato="reais" semTotal exportar={exportar} tipos={["area", "linha", "barras", "tabela"]}
+          series={[{ nome: "Faturado", cor: CORES[0], v: porFaixa(atual.titulos, (t) => t.data, soma) }, { nome: "Recebido", cor: CORES[1], v: porFaixa(atual.caixa, (c) => c.data, soma) }]} />}
+        <Grafico titulo={`${metrica.nome}: evolução`} nota="Comparado com o período anterior" rotulos={faixas.map((f) => f.rotulo)} formato={metrica.formato} semTotal exportar={exportar} tipos={["barras", "linha", "area", "tabela"]}
+          series={comparar(metrica.nome, serieAbates(metrica.de), per.anterior ? porFaixa(antes!.abates, (a) => a.data, metrica.de, faixasAntes) : [])} />
+        <Grafico titulo={`${metrica.nome} por cliente`} rotulos={ranking("v").map((c) => c.nome)} cores={ranking("v").map((c) => c.cor)} series={[{ nome: metrica.nome, cor: CORES[0], v: ranking("v").map((c) => c.v) }]} formato={metrica.formato} exportar={exportar} tipos={["horizontal", "rosca", "tabela"]} />
+        {fin && <Grafico titulo="Faturamento por cliente" rotulos={ranking("r").map((c) => c.nome)} cores={ranking("r").map((c) => c.cor)} series={[{ nome: "Faturamento", cor: CORES[0], v: ranking("r").map((c) => c.r) }]} formato="reais" exportar={exportar} tipos={["rosca", "horizontal", "tabela"]} />}
       </div>
     </>
   );

@@ -1,7 +1,7 @@
 import { exigir } from "@/lib/auth";
 import { listarClientes } from "@/lib/dados";
 import { hoje } from "@/lib/format";
-import { veFinanceiro } from "@/lib/permissoes";
+import { pode, veFinanceiro } from "@/lib/permissoes";
 import { servidor } from "@/lib/supabase";
 import { Lote, type Preco } from "./Lote";
 
@@ -20,5 +20,5 @@ export default async function Novo() {
       if (v) precos[c.id] = { unidade: v.unidade, preco: br(v.preco_cliente), precoAgro: br(v.preco_agro) };
     }));
   }
-  return <><h1>Lançar abates</h1><Lote clientes={clientes} precos={precos} fin={fin} hoje={hoje()} /></>;
+  return <><h1>Lançar abates</h1><Lote clientes={clientes} precos={precos} fin={fin} hoje={hoje()} criaCliente={pode(p, "clientes", "criar")} /></>;
 }

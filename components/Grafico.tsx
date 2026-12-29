@@ -4,9 +4,9 @@ import { celulaCsv } from "@/lib/csv";
 import { numero, reais } from "@/lib/format";
 import { CORES, type Serie } from "@/lib/graficos";
 
-export type Tipo = "empilhado" | "barras" | "linha" | "horizontal" | "rosca" | "calor" | "tabela";
+export type Tipo = "area" | "empilhado" | "barras" | "linha" | "horizontal" | "rosca" | "calor" | "tabela";
 export type Formato = "reais" | "numero" | "kg" | "arroba" | "un";
-const NOMES: Record<Tipo, string> = { empilhado: "Empilhadas", barras: "Barras", linha: "Linha", horizontal: "Deitadas", rosca: "Rosca", calor: "Mapa de calor", tabela: "Tabela" };
+const NOMES: Record<Tipo, string> = { area: "Área", empilhado: "Empilhadas", barras: "Barras", linha: "Linha", horizontal: "Deitadas", rosca: "Rosca", calor: "Mapa de calor", tabela: "Tabela" };
 
 export function formatar(v: number | null | undefined, f: Formato) {
   if (v == null) return "—";
@@ -23,9 +23,11 @@ export type Props = {
   cores?: string[];
   /** Médias e preços não podem ser somados. */
   semTotal?: boolean; exportar?: boolean; largo?: boolean;
+  /** Chamado ao tocar numa barra, fatia ou mês (ex.: filtrar uma tabela). */
+  aoTocar?: (indice: number) => void;
 };
 
-export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato = "numero", cores, semTotal, exportar, largo }: Props) {
+export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato = "numero", cores, semTotal, exportar, largo, aoTocar }: Props) {
   const [escolhido, setTipo] = useState<Tipo>(tipos[0]);
   const [ponto, setPonto] = useState<number | null>(null);
   const [cheio, setCheio] = useState(false);
@@ -50,6 +52,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
   const max = Math.max(1e-9, ...(tipo === "empilhado" ? rotulos.map((_, i) => soma(coluna(i).map((x) => Math.max(0, x ?? 0)))) : todos));
   // Médias e preços em linha não precisam partir do zero; barras sempre partem.
   const positivos = todos.filter((x) => x > 0);
+  const emLinha = tipo === "linha" || tipo === "area";
   const min = tipo === "linha" && semTotal && positivos.length ? Math.floor(Math.min(...positivos) * 0.9) : Math.min(0, ...todos);
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
 
@@ -65,7 +68,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
   const detalhe = (i: number) =>
     `${rotulos[i]}: ` + (series.length === 1 ? formatar(series[0].v[i], formato)
       : series.filter((s) => s.v[i]).map((s) => `${s.nome} ${formatar(s.v[i], formato)}`).join(" · ") + (semTotal ? "" : ` · total ${formatar(soma(coluna(i)), formato)}`));
-  const marca = (i: number) => ({ onMouseEnter: () => setPonto(i), onFocus: () => setPonto(i), onClick: () => setPonto(i), tabIndex: 0, "aria-label": detalhe(i) });
+  const marca = (i: number) => ({ onMouseEnter: () => setPonto(i), onFocus: () => setPonto(i), onClick: () => { setPonto(i); aoTocar?.(i); }, tabIndex: 0, "aria-label": detalhe(i) });
 
   let corpo: React.ReactNode;
   if (!temDados) corpo = <p className="nota">Sem dados para este filtro.</p>;
@@ -101,10 +104,10 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
           {fatias.filter((f) => f.v > 0).map((f) => {
             const parte = (f.v / total) * 100, inicio = ja;
             ja += parte;
-            return <circle key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => setPonto(fatias.indexOf(f))} r="15.9155" cx="21" cy="21" fill="none" stroke={f.cor} strokeWidth="6" strokeDasharray={`${Math.max(0, parte - 0.6)} ${100 - Math.max(0, parte - 0.6)}`} strokeDashoffset={25 - inicio}><title>{`${f.n}: ${formatar(f.v, formato)}`}</title></circle>;
+            return <circle key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => { setPonto(fatias.indexOf(f)); aoTocar?.(fatias.indexOf(f)); }} r="15.9155" cx="21" cy="21" fill="none" stroke={f.cor} strokeWidth="6" strokeDasharray={`${Math.max(0, parte - 0.6)} ${100 - Math.max(0, parte - 0.6)}`} strokeDashoffset={25 - inicio}><title>{`${f.n}: ${formatar(f.v, formato)}`}</title></circle>;
           })}
         </svg>
-        <ul>{fatias.filter((f) => f.v > 0).map((f) => <li key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => setPonto(fatias.indexOf(f))}><i style={{ background: f.cor }} />{f.n}<b>{formatar(f.v, formato)}</b><span>{numero((f.v / total) * 100, 1)}%</span></li>)}</ul>
+        <ul>{fatias.filter((f) => f.v > 0).map((f) => <li key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => { setPonto(fatias.indexOf(f)); aoTocar?.(fatias.indexOf(f)); }}><i style={{ background: f.cor }} />{f.n}<b>{formatar(f.v, formato)}</b><span>{numero((f.v / total) * 100, 1)}%</span></li>)}</ul>
       </div>
     );
   } else if (tipo === "calor")
@@ -128,19 +131,20 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
         <div className="plot" onMouseLeave={() => !cheio && setPonto(null)} style={{ minWidth: rotulos.length * (tipo === "barras" ? Math.max(24, series.length * 12) : 24) }}>
           <span className="topo-escala">{curto(max)}</span>
           {min > 0 && <span className="base-escala">{curto(min)}</span>}
-          {tipo === "linha" && (
+          {emLinha && (
             <svg className="linhas" viewBox={`0 0 ${rotulos.length * 10} 100`} preserveAspectRatio="none" aria-hidden>
+              {tipo === "area" && series.map((s) => <path key={"a" + s.nome} className="preenche" style={{ fill: s.cor }} d={`M5 100${s.v.map((x, i) => `L${i * 10 + 5} ${100 - pct(x ?? 0)}`).join("")}L${(s.v.length - 1) * 10 + 5} 100Z`} />)}
               {series.map((s) => <path key={s.nome} stroke={s.cor} d={s.v.map((x, i) => (x == null ? "" : `${s.v[i - 1] == null ? "M" : "L"}${i * 10 + 5} ${100 - pct(x)}`)).join("")} />)}
             </svg>
           )}
           {rotulos.map((r, i) => (
             <div className={ponto === i ? "col ativa" : "col"} key={r} {...marca(i)}>
               <div className="area">
-                {tipo === "linha" && series.map((s) => s.v[i] != null && <i className="ponto" key={s.nome} style={{ bottom: `${pct(s.v[i]!)}%`, background: s.cor }} />)}
+                {emLinha && series.map((s) => s.v[i] != null && <i className="ponto" key={s.nome} style={{ bottom: `${pct(s.v[i]!)}%`, background: s.cor }} />)}
                 {tipo === "barras" && <div className="juntas">{series.map((s) => <span key={s.nome}><i style={{ bottom: `${pct(Math.min(0, s.v[i] ?? 0))}%`, height: `${(Math.abs(s.v[i] ?? 0) / (max - min)) * 100}%`, background: corDe(s, i) }} /></span>)}</div>}
                 {tipo === "empilhado" && <div className="pilha">{series.map((s) => (s.v[i] ?? 0) > 0 && <i key={s.nome} style={{ height: `${(s.v[i]! / max) * 100}%`, background: corDe(s, i) }} />)}</div>}
               </div>
-              {cheio && tipo !== "linha" && (series.length === 1 || tipo === "empilhado") && <em className={rotulos.length > 7 ? "valor muitos" : "valor"} style={{ bottom: `calc(20px + ${pct(Math.max(0, tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0))}% * var(--area))` }}>{curto(tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0)}</em>}
+              {cheio && !emLinha && (series.length === 1 || tipo === "empilhado") && <em className={rotulos.length > 7 ? "valor muitos" : "valor"} style={{ bottom: `calc(20px + ${pct(Math.max(0, tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0))}% * var(--area))` }}>{curto(tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0)}</em>}
               <small>{r}</small>
             </div>
           ))}
@@ -148,7 +152,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
       </div>
     );
 
-  const porColuna = ["barras", "empilhado", "linha", "horizontal", "calor"].includes(tipo);
+  const porColuna = ["barras", "empilhado", "linha", "area", "horizontal", "calor"].includes(tipo);
   const selecionado = ponto != null && ponto < rotulos.length ? ponto : Math.max(0, rotulos.reduce((ultimo, _, i) => (series.some((s) => s.v[i]) ? i : ultimo), 0));
   const passo = (n: number) => setPonto((selecionado + n + rotulos.length) % rotulos.length);
 
@@ -168,7 +172,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
         ))}</ul>
       )}
       {corpo}
-      {temDados && !cheio && ["barras", "empilhado", "linha"].includes(tipo) && <p className="nota leitura" aria-live="polite">{ponto == null || ponto >= rotulos.length ? "Toque para ver os valores." : detalhe(ponto)}</p>}
+      {temDados && !cheio && ["barras", "empilhado", "linha", "area"].includes(tipo) && <p className="nota leitura" aria-live="polite">{ponto == null || ponto >= rotulos.length ? "Toque para ver os valores." : detalhe(ponto)}</p>}
       {temDados && cheio && porColuna && (
         <div className="detalhe" aria-live="polite">
           <div className="detalhe-topo">
