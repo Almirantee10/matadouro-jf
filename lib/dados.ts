@@ -66,14 +66,14 @@ export async function listarRecebimentos(cliente?: string) {
 }
 
 export type VendaLista = {
-  id: string; cliente_id: string; data: string; vencimento: string; observacao: string | null;
+  id: string; cliente_id: string; data: string; vencimento: string; observacao: string | null; quitado: boolean;
   clientes: { nome: string } | null;
-  venda_itens: { produto: string; quantidade: number; unidade: string; preco: number; total: number }[];
+  venda_itens: { id: string; produto: string; quantidade: number; unidade: string; preco: number; total: number }[];
 };
 export async function listarVendas(f: { de?: string; ate?: string; cliente?: string; excluidos?: boolean }) {
   const sb = await servidor();
   return tudo<VendaLista>((de, ate) => {
-    let q = sb.from("vendas").select("id,cliente_id,data,vencimento,observacao,clientes(nome),venda_itens(produto,quantidade,unidade,preco,total)")
+    let q = sb.from("vendas").select("id,cliente_id,data,vencimento,observacao,clientes(nome),quitado,venda_itens(id,produto,quantidade,unidade,preco,total)")
       .order("data", { ascending: false }).order("id").range(de, ate);
     q = f.excluidos ? q.not("excluido_em", "is", null) : q.is("excluido_em", null);
     if (f.de) q = q.gte("data", f.de);

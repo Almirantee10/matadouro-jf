@@ -1,10 +1,10 @@
 "use client";
-import { Beef, ChartColumn, ClipboardList, FileUp, HandCoins, History, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ShoppingCart, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, ClipboardList, FileUp, HandCoins, History, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ShoppingCart, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History };
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, planilha: Table2, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History };
 export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES };
 
 export function Menu({ itens, nome, sair }: { itens: ItemMenu[]; nome: string; sair: () => Promise<void> }) {
