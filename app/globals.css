@@ -58,3 +58,9 @@ td input, td select { min-width: 82px; }
   .menu .rodape { display: none; }
   main { padding: 14px; }
 }
+
+@media print {
+  .menu, .sem-impressao { display: none !important; }
+  .casca { display: block; } main { padding: 0; } body { background: #fff; }
+  .rolagem { overflow: visible; }
+}
