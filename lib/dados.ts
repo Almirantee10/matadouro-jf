@@ -86,6 +86,6 @@ export async function listarVendas(f: { de?: string; ate?: string; cliente?: str
 /** Nomes de todos os clientes, inclusive excluídos (contas antigas continuam aparecendo). */
 export async function nomesClientes() {
   const sb = await servidor();
-  const { data } = await sb.from("clientes").select("id,nome");
+  const { data } = await sb.from("clientes").select("id,nome").is("unificado_em", null);
   return new Map((data ?? []).map((c) => [c.id as string, c.nome as string]));
 }
