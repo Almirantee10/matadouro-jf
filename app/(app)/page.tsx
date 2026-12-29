@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import { Grafico, type Formato } from "@/components/Grafico";
 import { exigir } from "@/lib/auth";
 import { listarAbates, listarClientes, listarTitulos, type Abate } from "@/lib/dados";
 import { data, hoje, MESES, numero, reais } from "@/lib/format";
 import { paginaInicial, pode, veFinanceiro } from "@/lib/permissoes";
+import { CORES, paleta } from "@/lib/graficos";
 import { animais } from "@/lib/planilha";
 
 const METRICAS = {
@@ -26,11 +28,12 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   const titulos = todos.filter((t) => t.data.startsWith(ano));
   const soma = (f: (t: (typeof titulos)[number]) => number) => titulos.reduce((n, t) => n + Number(f(t)), 0);
 
-  const porMes = MESES.map((m, i) => ({ m, v: metrica.de(lista.filter((a) => Number(a.data.slice(5, 7)) === i + 1)) }));
-  const maxMes = Math.max(...porMes.map((x) => x.v), 1);
-  const porCliente = clientes.map((c) => ({ nome: c.nome, v: metrica.de(lista.filter((a) => a.cliente_id === c.id)) }))
+  const porMes = MESES.map((_, i) => metrica.de(lista.filter((a) => Number(a.data.slice(5, 7)) === i + 1)));
+  const cores = paleta(clientes.map((c) => c.id));
+  const porCliente = clientes.map((c) => ({ nome: c.nome, cor: cores.get(c.id)!, v: metrica.de(lista.filter((a) => a.cliente_id === c.id)) }))
     .filter((c) => c.v > 0).sort((a, b) => b.v - a.v);
-  const maxCli = porCliente[0]?.v ?? 1;
+  const formato: Formato = chave === "faturamento" ? "reais" : chave === "quilos" ? "kg" : chave === "arrobas" ? "arroba" : "numero";
+  const exportar = pode(p, "painel", "exportar");
   const n = animais(lista);
   const kg = METRICAS.quilos.de(lista);
   const kpis = [
@@ -51,22 +54,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
       </form>
       <div className="grade kpis">{kpis.map(([nome, v]) => <div className="cartao" key={nome}><span className="nota">{nome}</span><span className="kpi">{v}</span></div>)}</div>
       <div className="duas">
-        <section className="cartao">
-          <h2>{metrica.nome} por mês</h2>
-          <div className="barras">{porMes.map((x) => (
-            <div className="barra" key={x.m} title={`${x.m}: ${metrica.fmt(x.v)}`}>
-              <span>{x.v ? Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(x.v) : ""}</span>
-              <i style={{ height: `${(x.v / maxMes) * 75}%` }} />{x.m}
-            </div>
-          ))}</div>
-        </section>
-        <section className="cartao">
-          <h2>{metrica.nome} por cliente</h2>
-          {porCliente.length === 0 && <p className="nota">Sem abates neste filtro.</p>}
-          <div className="ranking">{porCliente.map((c) => (
-            <div key={c.nome}><span>{c.nome}</span><span><i style={{ display: "block", width: `${(c.v / maxCli) * 100}%` }} /></span><b>{metrica.fmt(c.v)}</b></div>
-          ))}</div>
-        </section>
+        <Grafico titulo={`${metrica.nome} por mês`} rotulos={MESES} series={[{ nome: metrica.nome, cor: CORES[0], v: porMes }]} formato={formato} exportar={exportar} tipos={["barras", "linha", "tabela"]} />
+        <Grafico titulo={`${metrica.nome} por cliente`} rotulos={porCliente.map((c) => c.nome)} cores={porCliente.map((c) => c.cor)} series={[{ nome: metrica.nome, cor: CORES[0], v: porCliente.map((c) => c.v) }]} formato={formato} exportar={exportar} tipos={["horizontal", "rosca", "tabela"]} />
       </div>
     </>
   );

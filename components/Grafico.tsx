@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { celulaCsv } from "@/lib/csv";
 import { numero, reais } from "@/lib/format";
 import { CORES, type Serie } from "@/lib/graficos";
@@ -25,11 +25,25 @@ export type Props = {
   semTotal?: boolean; exportar?: boolean; largo?: boolean;
 };
 
-export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numero", cores, semTotal, exportar, largo }: Props) {
+export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato = "numero", cores, semTotal, exportar, largo }: Props) {
   const [escolhido, setTipo] = useState<Tipo>(tipos[0]);
   const [ponto, setPonto] = useState<number | null>(null);
+  const [cheio, setCheio] = useState(false);
+  const [ocultas, setOcultas] = useState<string[]>([]);
   const tipo = tipos.includes(escolhido) ? escolhido : tipos[0];
-  const temDados = series.some((s) => s.v.some((x) => x));
+  // Tocar na legenda esconde ou mostra um cliente.
+  const visiveis = todas.filter((s) => !ocultas.includes(s.nome));
+  const series = visiveis.length ? visiveis : todas;
+  const temDados = todas.some((s) => s.v.some((x) => x));
+
+  // Ampliado: ocupa a tela, trava a rolagem de trás e fecha com Esc.
+  useEffect(() => {
+    if (!cheio) return;
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setCheio(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", tecla);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", tecla); };
+  }, [cheio]);
   const corDe = (s: Serie, i: number) => (series.length === 1 && cores ? cores[i] : s.cor);
   const coluna = (i: number) => series.map((s) => s.v[i] ?? null);
   const todos = series.flatMap((s) => s.v.map((x) => x ?? 0));
@@ -40,7 +54,7 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
 
   function baixar() {
-    const linhas = [["", ...series.map((s) => s.nome)], ...rotulos.map((r, i) => [r, ...series.map((s) => (s.v[i] == null ? "" : numero(s.v[i]!, 2)))])];
+    const linhas = [["", ...todas.map((s) => s.nome)], ...rotulos.map((r, i) => [r, ...todas.map((s) => (s.v[i] == null ? "" : numero(s.v[i]!, 2)))])];
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + linhas.map((l) => l.map(celulaCsv).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
     a.download = `${titulo.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}.csv`;
@@ -69,7 +83,7 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
   else if (tipo === "horizontal")
     corpo = (
       <div className="deitadas">{rotulos.map((r, i) => (
-        <div key={r}>
+        <div key={r} className={ponto === i ? "ativa" : undefined} {...marca(i)}>
           <span>{r}</span>
           <span className="trilho">{series.map((s) => <i key={s.nome} title={`${s.nome}: ${formatar(s.v[i], formato)}`} style={{ width: `${(Math.max(0, s.v[i] ?? 0) / max) * 100}%`, background: corDe(s, i) }} />)}</span>
           <b>{series.map((s) => formatar(s.v[i] ?? 0, formato)).join(" / ")}</b>
@@ -87,10 +101,10 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
           {fatias.filter((f) => f.v > 0).map((f) => {
             const parte = (f.v / total) * 100, inicio = ja;
             ja += parte;
-            return <circle key={f.n} r="15.9155" cx="21" cy="21" fill="none" stroke={f.cor} strokeWidth="6" strokeDasharray={`${Math.max(0, parte - 0.6)} ${100 - Math.max(0, parte - 0.6)}`} strokeDashoffset={25 - inicio}><title>{`${f.n}: ${formatar(f.v, formato)}`}</title></circle>;
+            return <circle key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => setPonto(fatias.indexOf(f))} r="15.9155" cx="21" cy="21" fill="none" stroke={f.cor} strokeWidth="6" strokeDasharray={`${Math.max(0, parte - 0.6)} ${100 - Math.max(0, parte - 0.6)}`} strokeDashoffset={25 - inicio}><title>{`${f.n}: ${formatar(f.v, formato)}`}</title></circle>;
           })}
         </svg>
-        <ul>{fatias.filter((f) => f.v > 0).map((f) => <li key={f.n}><i style={{ background: f.cor }} />{f.n}<b>{formatar(f.v, formato)}</b><span>{numero((f.v / total) * 100, 1)}%</span></li>)}</ul>
+        <ul>{fatias.filter((f) => f.v > 0).map((f) => <li key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => setPonto(fatias.indexOf(f))}><i style={{ background: f.cor }} />{f.n}<b>{formatar(f.v, formato)}</b><span>{numero((f.v / total) * 100, 1)}%</span></li>)}</ul>
       </div>
     );
   } else if (tipo === "calor")
@@ -102,7 +116,7 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
             <tr key={s.nome}><th>{s.nome}</th>{rotulos.map((r, i) => {
               // Cada linha tem sua própria escala, para o cliente menor também aparecer.
               const forca = (s.v[i] ?? 0) / Math.max(1e-9, ...s.v.map((x) => x ?? 0));
-              return <td key={r} title={`${s.nome}, ${r}: ${formatar(s.v[i], formato)}`} style={{ background: `rgba(0,102,51,${forca * 0.85})`, color: forca > 0.55 ? "#fff" : undefined }}>{s.v[i] ? curto(s.v[i]!) : ""}</td>;
+              return <td key={r} className={ponto === i ? "ativa" : undefined} onClick={() => setPonto(i)} title={`${s.nome}, ${r}: ${formatar(s.v[i], formato)}`} style={{ background: `rgba(0,102,51,${forca * 0.85})`, color: forca > 0.55 ? "#fff" : undefined }}>{s.v[i] ? curto(s.v[i]!) : ""}</td>;
             })}</tr>
           ))}</tbody>
         </table>
@@ -111,7 +125,7 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
   else
     corpo = (
       <div className="rolagem">
-        <div className="plot" onMouseLeave={() => setPonto(null)} style={{ minWidth: rotulos.length * (tipo === "barras" ? Math.max(24, series.length * 12) : 24) }}>
+        <div className="plot" onMouseLeave={() => !cheio && setPonto(null)} style={{ minWidth: rotulos.length * (tipo === "barras" ? Math.max(24, series.length * 12) : 24) }}>
           <span className="topo-escala">{curto(max)}</span>
           {min > 0 && <span className="base-escala">{curto(min)}</span>}
           {tipo === "linha" && (
@@ -126,6 +140,7 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
                 {tipo === "barras" && <div className="juntas">{series.map((s) => <span key={s.nome}><i style={{ bottom: `${pct(Math.min(0, s.v[i] ?? 0))}%`, height: `${(Math.abs(s.v[i] ?? 0) / (max - min)) * 100}%`, background: corDe(s, i) }} /></span>)}</div>}
                 {tipo === "empilhado" && <div className="pilha">{series.map((s) => (s.v[i] ?? 0) > 0 && <i key={s.nome} style={{ height: `${(s.v[i]! / max) * 100}%`, background: corDe(s, i) }} />)}</div>}
               </div>
+              {cheio && tipo !== "linha" && (series.length === 1 || tipo === "empilhado") && <em className={rotulos.length > 7 ? "valor muitos" : "valor"} style={{ bottom: `calc(20px + ${pct(Math.max(0, tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0))}% * var(--area))` }}>{curto(tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0)}</em>}
               <small>{r}</small>
             </div>
           ))}
@@ -133,18 +148,40 @@ export function Grafico({ titulo, nota, rotulos, series, tipos, formato = "numer
       </div>
     );
 
+  const porColuna = ["barras", "empilhado", "linha", "horizontal", "calor"].includes(tipo);
+  const selecionado = ponto != null && ponto < rotulos.length ? ponto : Math.max(0, rotulos.reduce((ultimo, _, i) => (series.some((s) => s.v[i]) ? i : ultimo), 0));
+  const passo = (n: number) => setPonto((selecionado + n + rotulos.length) % rotulos.length);
+
   return (
-    <section className={largo ? "cartao largo" : "cartao"}>
+    <section className={["cartao", largo && "largo", cheio && "cheio"].filter(Boolean).join(" ")} {...(cheio ? { role: "dialog", "aria-modal": true, "aria-label": titulo } : {})}>
       <div className="topo">
         <div><h2>{titulo}</h2>{nota && <p className="nota">{nota}</p>}</div>
         <div className="acoes sem-impressao">
           {tipos.length > 1 && <select className="curto" aria-label={`Formato de ${titulo}`} value={tipo} onChange={(e) => { setTipo(e.target.value as Tipo); setPonto(null); }}>{tipos.map((t) => <option key={t} value={t}>{NOMES[t]}</option>)}</select>}
           {exportar && temDados && <button type="button" className="claro pequeno" onClick={baixar}>Baixar</button>}
+          {temDados && <button type="button" className={cheio ? "pequeno" : "claro pequeno"} onClick={() => setCheio(!cheio)}>{cheio ? "✕ Fechar" : "⤢ Ampliar"}</button>}
         </div>
       </div>
-      {series.length > 1 && !["tabela", "rosca", "calor"].includes(tipo) && <ul className="legenda">{series.map((s) => <li key={s.nome}><i style={{ background: s.cor }} />{s.nome}</li>)}</ul>}
+      {todas.length > 1 && !["tabela", "rosca", "calor"].includes(tipo) && (
+        <ul className="legenda">{todas.map((s) => (
+          <li key={s.nome}><button type="button" aria-pressed={!ocultas.includes(s.nome)} onClick={() => setOcultas(ocultas.includes(s.nome) ? ocultas.filter((n) => n !== s.nome) : [...ocultas, s.nome])}><i style={{ background: s.cor }} />{s.nome}</button></li>
+        ))}</ul>
+      )}
       {corpo}
-      {temDados && ["barras", "empilhado", "linha"].includes(tipo) && <p className="nota leitura" aria-live="polite">{ponto == null || ponto >= rotulos.length ? "Toque ou passe o mouse para ver os valores." : detalhe(ponto)}</p>}
+      {temDados && !cheio && ["barras", "empilhado", "linha"].includes(tipo) && <p className="nota leitura" aria-live="polite">{ponto == null || ponto >= rotulos.length ? "Toque para ver os valores." : detalhe(ponto)}</p>}
+      {temDados && cheio && porColuna && (
+        <div className="detalhe" aria-live="polite">
+          <div className="detalhe-topo">
+            <button type="button" className="claro pequeno" aria-label="Anterior" onClick={() => passo(-1)}>‹</button>
+            <b>{rotulos[selecionado]}</b>
+            <button type="button" className="claro pequeno" aria-label="Próximo" onClick={() => passo(1)}>›</button>
+          </div>
+          <ul>
+            {series.map((s, i) => <li key={s.nome}><i style={{ background: series.length === 1 && cores ? cores[selecionado] : s.cor, visibility: series.length > 1 || cores ? "visible" : "hidden" }} />{s.nome}<b>{formatar(s.v[selecionado], formato)}</b></li>)}
+            {series.length > 1 && !semTotal && <li className="total">Total<b>{formatar(soma(coluna(selecionado)), formato)}</b></li>}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
