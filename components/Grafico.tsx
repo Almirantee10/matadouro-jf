@@ -152,7 +152,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
                 {emLinha && (series.length <= 2 || cheio) && series.map((s, j) => s.v[i] ? mostraPonto(i, s.v) && <em key={"v" + s.nome} className={`valor na-linha${j ? " abaixo" : ""}`} style={{ bottom: `${pct(s.v[i]!)}%`, color: series.length > 1 ? s.cor : undefined }}>{rot(s.v[i]!)}</em> : null)}
                 {tipo === "barras" && <div className="juntas">{series.map((s) => <span key={s.nome}><i style={{ bottom: `${pct(Math.min(0, s.v[i] ?? 0))}%`, height: `${(Math.abs(s.v[i] ?? 0) / (max - min)) * 100}%`, background: corDe(s, i) }} />{cheio && series.length > 1 && !!s.v[i] && <em className="valor de-barra" style={{ bottom: `${pct(Math.max(0, s.v[i]!))}%` }}>{rot(s.v[i]!)}</em>}</span>)}</div>}
                 {tipo === "empilhado" && <div className="pilha">{series.map((s) => (s.v[i] ?? 0) > 0 && <i key={s.nome} style={{ height: `${(s.v[i]! / max) * 100}%`, background: corDe(s, i) }}>{cheio && series.length > 1 && s.v[i]! / max > 0.07 && <em>{fatia(s.v[i]!)}</em>}</i>)}</div>}
-                {!emLinha && !!emCima(i) && (cheio || rotulos.length <= 13) && <em className={!cheio && rotulos.length > 7 && rot(emCima(i)).length > 4 ? "valor muitos" : "valor"} style={{ bottom: `${pct(Math.max(0, emCima(i)))}%` }}>{rot(emCima(i))}</em>}
+                {!emLinha && !!emCima(i) && (cheio || rotulos.length <= 13) && <em className={!cheio && rotulos.length > 7 && rot(emCima(i)).length > 5 ? "valor muitos" : "valor"} style={{ bottom: `${pct(Math.max(0, emCima(i)))}%` }}>{rot(emCima(i))}</em>}
               </div>
               <small>{r}</small>
             </div>

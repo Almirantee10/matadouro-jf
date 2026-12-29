@@ -376,3 +376,17 @@ input[aria-invalid=true] { border-color: var(--erro); }
 .cheio .col .valor { font-size: .72rem; }
 .cheio .col .area > .valor.na-linha.abaixo { margin-bottom: -96px; }
 @media screen and (max-width: 700px) { .cheio .col .area > .pilha { inset: 0 4%; } .cheio .pilha i em { font-size: .6rem; } }
+
+/* Gráficos dentro do cartão de cada cliente. */
+.graficos-cliente { display: grid; gap: 12px; min-width: 0; }
+.escolha { border: 1px solid var(--linha); border-radius: 8px; }
+.escolha summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; cursor: pointer; font-size: .84rem; list-style: none; }
+.escolha summary::-webkit-details-marker { display: none; }
+.escolha summary::after { content: "▾"; margin-left: auto; }
+.escolha[open] summary::after { content: "▴"; }
+.escolha > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 8px 10px 12px; border-top: 1px solid var(--linha); }
+.escolha label.linha { min-height: 34px; color: var(--texto); font-size: .88rem; }
+.graficos-cliente > .cartao:not(.cheio) { padding: 0; gap: 4px; border-radius: 0; }
+.graficos-cliente > .cartao:not(.cheio) h2 { font-size: .9rem; font-weight: 600; }
+.graficos-cliente > .cartao:not(.cheio) .plot { height: 160px; }
+.graficos-cliente > .cartao:not(.cheio) .leitura { font-size: .76rem; }
