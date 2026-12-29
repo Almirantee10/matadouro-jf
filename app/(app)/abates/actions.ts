@@ -1,0 +1,58 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { Estado } from "@/components/Formulario";
+import { exigir } from "@/lib/auth";
+import { lerNumero } from "@/lib/format";
+import { veFinanceiro } from "@/lib/permissoes";
+import { servidor } from "@/lib/supabase";
+
+export type Item = { brinco: string; sexo: string; parte: string; peso: string };
+
+export async function salvarLote(lote: { data: string; cliente: string; unidade: string; preco: string; precoAgro: string; itens: Item[] }): Promise<Estado> {
+  const p = await exigir("abates", "criar");
+  const itens = lote.itens.filter((i) => i.peso.trim()).map((i) => ({ ...i, peso_kg: lerNumero(i.peso) }));
+  if (!lote.data || !lote.cliente) return { erro: "Escolha a data e o cliente." };
+  if (!itens.length) return { erro: "Digite o peso de pelo menos um animal." };
+  if (itens.some((i) => !i.peso_kg || i.peso_kg <= 0 || i.peso_kg >= 2000)) return { erro: "Há um peso inválido na lista." };
+  const fin = veFinanceiro(p);
+  const sb = await servidor();
+  const { data: n, error } = await sb.rpc("salvar_lote", {
+    p_data: lote.data, p_cliente: lote.cliente, p_itens: itens, p_unidade: lote.unidade,
+    p_preco: fin ? lerNumero(lote.preco) : null, p_preco_agro: fin ? lerNumero(lote.precoAgro) : null,
+  });
+  if (error) return { erro: "Não foi possível salvar. Confira os dados e sua permissão." };
+  revalidatePath("/", "layout");
+  return { ok: `${n} ${n === 1 ? "lançamento salvo" : "lançamentos salvos"}.` };
+}
+
+export async function editarAbate(id: string, _: Estado, f: FormData): Promise<Estado> {
+  const p = await exigir("abates", "editar");
+  const peso = lerNumero(f.get("peso"));
+  if (!peso || peso <= 0 || peso >= 2000) return { erro: "Peso inválido." };
+  const sb = await servidor();
+  const { data, error } = await sb.from("abates").update({
+    data: f.get("data"), cliente_id: f.get("cliente"), brinco: String(f.get("brinco")).trim() || null,
+    sexo: f.get("sexo") || null, parte: f.get("parte"), peso_kg: peso, observacao: String(f.get("observacao")).trim() || null,
+  }).eq("id", id).select("id");
+  if (error || !data.length) return { erro: "Não foi possível salvar." };
+  if (veFinanceiro(p)) {
+    const { error: e2 } = await sb.from("abate_valores").update({
+      unidade: f.get("unidade"), preco_cliente: lerNumero(f.get("preco")), preco_agro: lerNumero(f.get("precoAgro")),
+      recebido: f.get("recebido") === "on", conta: String(f.get("conta")).trim() || null,
+    }).eq("abate_id", id);
+    if (e2) return { erro: "O abate foi salvo, mas os valores não." };
+  }
+  revalidatePath("/", "layout");
+  redirect("/abates");
+}
+
+async function marcar(id: string, excluido_em: string | null) {
+  await exigir("abates", "excluir");
+  const sb = await servidor();
+  const { error } = await sb.from("abates").update({ excluido_em }).eq("id", id);
+  if (error) throw new Error("Sem permissão");
+  revalidatePath("/", "layout");
+}
+export async function excluirAbate(id: string) { await marcar(id, new Date().toISOString()); }
+export async function restaurarAbate(id: string) { await marcar(id, null); }
