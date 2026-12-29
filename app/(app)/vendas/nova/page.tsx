@@ -8,5 +8,5 @@ import { Venda } from "../Venda";
 export default async function Nova() {
   const p = await exigir("vendas", "criar");
   if (!veFinanceiro(p)) redirect("/");
-  return <><h1>Nova venda</h1><Venda clientes={await clientesComCredito()} hoje={hoje()} /></>;
+  return <><h1>Nova venda</h1><Venda clientes={(await clientesComCredito()).filter((c) => !c.inativo)} hoje={hoje()} /></>;
 }

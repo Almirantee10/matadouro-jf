@@ -24,7 +24,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
       <Formulario acao={editarAbate.bind(null, a.id)} botao="Salvar alterações">
         <div className="grade">
           <label>Data<input type="date" name="data" defaultValue={a.data} required /></label>
-          <label>Cliente<select name="cliente" defaultValue={a.cliente_id}>{!clientes.some((c) => c.id === a.cliente_id) && <option value={a.cliente_id}>Cliente excluído</option>}{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+          <label>Cliente<select name="cliente" defaultValue={a.cliente_id}>{!clientes.some((c) => c.id === a.cliente_id) && <option value={a.cliente_id}>Cliente excluído</option>}{clientes.filter((c) => !c.inativo || c.id === a.cliente_id).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
           <label>Brinco<input name="brinco" defaultValue={a.brinco ?? ""} /></label>
           <label>Peso (kg)<input name="peso" inputMode="decimal" defaultValue={br(a.peso_kg)} required /></label>
           <label>Parte<select name="parte" defaultValue={a.parte}><option value="inteiro">Inteiro</option><option value="banda">Banda</option></select></label>

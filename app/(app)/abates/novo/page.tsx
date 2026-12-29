@@ -8,7 +8,7 @@ import { Lote, type Preco } from "./Lote";
 export default async function Novo() {
   const p = await exigir("abates", "criar");
   const fin = veFinanceiro(p);
-  const clientes = await listarClientes();
+  const clientes = (await listarClientes()).filter((c) => !c.inativo);
   const precos: Record<string, Preco> = {};
   if (fin) {
     const sb = await servidor();

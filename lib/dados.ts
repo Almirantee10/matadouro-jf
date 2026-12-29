@@ -35,7 +35,7 @@ export async function listarClientes(excluidos = false) {
   q = excluidos ? q.not("excluido_em", "is", null) : q.is("excluido_em", null);
   const { data, error } = await q;
   if (error) throw new Error("Não foi possível carregar os clientes");
-  return data as { id: string; nome: string; tipo: string | null; telefone: string | null; documento: string | null; prazo_dias: number; observacao: string | null }[];
+  return data as { id: string; nome: string; tipo: string | null; telefone: string | null; documento: string | null; prazo_dias: number; observacao: string | null; inativo: boolean }[];
 }
 
 /** Busca tudo em páginas de 1000. */

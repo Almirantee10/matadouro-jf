@@ -18,8 +18,8 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   if (!data) notFound();
   const v = data as VendaLista;
   const br = (n: number) => String(Number(n)).replace(".", ",");
-  if (!clientes.some((c) => c.id === v.cliente_id)) clientes.push({ id: v.cliente_id, nome: "Cliente excluído", prazo_dias: 0, credito: 0 });
-  return <><h1>Editar venda</h1><Venda clientes={clientes} hoje={hoje()} inicial={{
+  if (!clientes.some((c) => c.id === v.cliente_id)) clientes.push({ id: v.cliente_id, nome: "Cliente excluído", prazo_dias: 0, inativo: false, credito: 0 });
+  return <><h1>Editar venda</h1><Venda clientes={clientes.filter((c) => !c.inativo || c.id === v.cliente_id)} hoje={hoje()} inicial={{
     id: v.id, cliente: v.cliente_id, data: v.data, vencimento: v.vencimento, obs: v.observacao ?? "",
     itens: v.venda_itens.map((i) => ({ produto: i.produto, quantidade: br(i.quantidade), unidade: i.unidade, preco: br(i.preco) })),
   }} /></>;
