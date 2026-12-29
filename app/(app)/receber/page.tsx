@@ -21,11 +21,11 @@ export default async function Receber({ searchParams }: { searchParams: Promise<
       <div className="topo"><h1>Contas a receber</h1>
         {pode(p, "financeiro", "exportar") && <a className="botao claro" href="/receber/exportar">Exportar</a>}
       </div>
-      <div className="grade">
+      <div className="grade kpis">
         <div className="cartao"><span className="nota">Total a receber</span><span className="kpi">{reais(total(lista))}</span></div>
         {FAIXAS.map((f) => <div className="cartao" key={f}><span className="nota">{f}</span><span className="kpi">{reais(total(lista.filter((g) => faixa(g.vencimento, agora) === f)))}</span></div>)}
       </div>
-      <form className="cartao grade">
+      <form className="cartao grade filtros">
         <label>Cliente<select name="cliente" defaultValue={cliente ?? ""}><option value="">Todos</option>{[...nomes].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
         <button>Filtrar</button>
       </form>

@@ -40,7 +40,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
           <Imprimir />
         </div>
       </div>
-      <div className="grade">
+      <div className="grade kpis">
         {[["Falta receber", reais(r.falta)], ["Vencido", reais(r.vencido)], ["Crédito disponível", reais(r.credito)], [`Faturado em ${ano}`, reais(faturado)],
           [`Animais em ${ano}`, numero(animais(abates), animais(abates) % 1 ? 1 : 0)], ["Peso médio", animais(abates) ? `${numero(kg / animais(abates), 1)} kg` : "—"]]
           .map(([n, v]) => <div className="cartao" key={n}><span className="nota">{n}</span><span className="kpi">{v}</span></div>)}

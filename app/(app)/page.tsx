@@ -43,13 +43,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <div className="topo"><h1>Painel {ano}</h1>{lista[0] && <span className="nota">Último abate: {data(lista[0].data)}</span>}</div>
-      <form className="cartao grade">
+      <form className="cartao grade filtros">
         <label>Ano<input name="ano" type="number" min="2020" max="2100" defaultValue={ano} /></label>
         <label>Cliente<select name="cliente" defaultValue={s.cliente ?? ""}><option value="">Todos</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label>Ver gráficos em<select name="ver" defaultValue={chave}>{Object.entries(METRICAS).filter(([k]) => fin || k !== "faturamento").map(([k, m]) => <option key={k} value={k}>{m.nome}</option>)}</select></label>
         <button>Aplicar</button>
       </form>
-      <div className="grade">{kpis.map(([nome, v]) => <div className="cartao" key={nome}><span className="nota">{nome}</span><span className="kpi">{v}</span></div>)}</div>
+      <div className="grade kpis">{kpis.map(([nome, v]) => <div className="cartao" key={nome}><span className="nota">{nome}</span><span className="kpi">{v}</span></div>)}</div>
       <div className="duas">
         <section className="cartao">
           <h2>{metrica.nome} por mês</h2>

@@ -183,14 +183,14 @@ export function Analise(dados: Dados) {
     <>
       <div className="topo"><h1>Gráficos</h1><button type="button" className="claro sem-impressao" onClick={() => window.print()}>Imprimir ou salvar PDF</button></div>
       <nav className="acoes sem-impressao" aria-label="Áreas">{abas.map(([k, n]) => botao<Aba>(k, aba, setAba, n))}</nav>
-      <div className="cartao grade sem-impressao">
+      <div className="cartao grade filtros sem-impressao">
         <label>Ano<select value={ano} onChange={(e) => setAno(e.target.value)}>{anos.map((a) => <option key={a}>{a}</option>)}</select></label>
         <label>De<select value={de} onChange={(e) => setDe(Number(e.target.value))}>{MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></label>
         <label>Até<select value={ate} onChange={(e) => setAte(Number(e.target.value))}>{MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></label>
         <label>Cliente<select value={cliente} onChange={(e) => setCliente(e.target.value)}><option value="">Todos</option>{[...cores.keys()].sort((a, b) => (nomes.get(a) ?? "").localeCompare(nomes.get(b) ?? "")).map((id) => <option key={id} value={id}>{nomes.get(id)}</option>)}</select></label>
       </div>
       <p className="nota so-impressao">{ABAS.find((a) => a[0] === aba)![1]} · {meses[0]} a {meses.at(-1)} de {ano} · {cliente ? nomes.get(cliente) : "todos os clientes"}</p>
-      <div className="grade">{kpis}</div>
+      <div className="grade kpis">{kpis}</div>
       {(aba === "geral" || aba === "montar") && (
         <div className="acoes sem-impressao"><span className="nota">Ver em</span>{medidas.map((m) => botao<Medida>(m, medida, setMedida, MEDIDAS[m].nome))}</div>
       )}

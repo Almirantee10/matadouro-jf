@@ -32,7 +32,7 @@ export default async function Abates({ searchParams }: { searchParams: Promise<R
           {pode(p, "abates", "criar") && <Link className="botao" href="/abates/novo">Lançar abate</Link>}
         </div>
       </div>
-      <form className="cartao grade">
+      <form className="cartao grade filtros">
         <label>De<input type="date" name="de" defaultValue={s.de} /></label>
         <label>Até<input type="date" name="ate" defaultValue={s.ate} /></label>
         <label>Cliente<select name="cliente" defaultValue={s.cliente ?? ""}><option value="">Todos</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
