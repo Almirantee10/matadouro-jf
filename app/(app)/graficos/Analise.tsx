@@ -75,12 +75,13 @@ export function Analise(dados: Dados) {
       ...(fin ? [kpi("Faturamento com abates", formatar(fatAbates, "reais")), kpi("Outras vendas", formatar(fatVendas, "reais")), kpi("Em aberto", formatar(total(titulos, (t) => Number(t.falta)), "reais"))] : []),
     ];
     const med = MEDIDAS[medida];
-    const r = ranking(MEDIDAS[fin ? "faturamento" : "animais"].de);
+    const r = ranking(med.de);
+    const dias = agrupar(abates, 7, (a) => diaSemana(a.d)).map((g) => (g.length ? med.de(g) : null));
     graficos = <>
       <Grafico {...base} largo titulo={`${med.nome} por mês`} nota="Por cliente" rotulos={meses} series={porClienteMes(med.de)} formato={med.formato} semTotal={med.media}
         tipos={med.media ? ["linha", "barras", "tabela"] : ["empilhado", "barras", "linha", "rosca", "calor", "tabela"]} />
-      <Grafico {...base} titulo={fin ? "Faturamento por cliente" : "Animais por cliente"} rotulos={r.rotulos} cores={r.cores} series={unica(fin ? "Faturamento" : "Animais", r.valores)} formato={fin ? "reais" : "numero"} tipos={["horizontal", "rosca", "tabela"]} />
-      <Grafico {...base} titulo="Abates por dia da semana" nota="Animais" rotulos={DIAS} series={semana("Animais")} tipos={["barras", "horizontal", "tabela"]} />
+      <Grafico {...base} titulo={`${med.nome} por cliente`} rotulos={r.rotulos} cores={r.cores} series={unica(med.nome, r.valores)} formato={med.formato} semTotal={med.media} tipos={med.media ? ["horizontal", "tabela"] : ["horizontal", "rosca", "tabela"]} />
+      <Grafico {...base} titulo={`${med.nome} por dia da semana`} rotulos={DIAS} series={unica(med.nome, dias)} formato={med.formato} semTotal={med.media} tipos={["barras", "horizontal", "tabela"]} />
     </>;
   } else if (aba === "operacional") {
     const inteiros = abates.filter((a) => !a.banda);
@@ -188,14 +189,14 @@ export function Analise(dados: Dados) {
         <label>Até<select value={ate} onChange={(e) => setAte(Number(e.target.value))}>{MESES.map((m, i) => <option key={m} value={i}>{m}</option>)}</select></label>
         <label>Cliente<select value={cliente} onChange={(e) => setCliente(e.target.value)}><option value="">Todos</option>{[...cores.keys()].sort((a, b) => (nomes.get(a) ?? "").localeCompare(nomes.get(b) ?? "")).map((id) => <option key={id} value={id}>{nomes.get(id)}</option>)}</select></label>
       </div>
+      <p className="nota so-impressao">{ABAS.find((a) => a[0] === aba)![1]} · {meses[0]} a {meses.at(-1)} de {ano} · {cliente ? nomes.get(cliente) : "todos os clientes"}</p>
+      <div className="grade">{kpis}</div>
       {(aba === "geral" || aba === "montar") && (
         <div className="acoes sem-impressao"><span className="nota">Ver em</span>{medidas.map((m) => botao<Medida>(m, medida, setMedida, MEDIDAS[m].nome))}</div>
       )}
       {aba === "montar" && (
         <div className="acoes sem-impressao"><span className="nota">Agrupar por</span>{([["mes", "Mês"], ["tri", "Trimestre"], ["cliente", "Cliente"], ["dia", "Dia da semana"]] as const).map(([k, n]) => botao<typeof por>(k, por, setPor, n))}</div>
       )}
-      <p className="nota so-impressao">{ABAS.find((a) => a[0] === aba)![1]} · {meses[0]} a {meses.at(-1)} de {ano} · {cliente ? nomes.get(cliente) : "todos os clientes"}</p>
-      <div className="grade">{kpis}</div>
       <div className="duas" key={aba}>{graficos}</div>
     </>
   );
