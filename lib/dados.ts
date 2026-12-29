@@ -1,5 +1,6 @@
 import "server-only";
 import { servidor } from "./supabase";
+import type { Recebimento, Titulo } from "./contas";
 
 export type Abate = {
   id: string; data: string; cliente_id: string; brinco: string | null; sexo: string | null; parte: "inteiro" | "banda";
@@ -35,4 +36,56 @@ export async function listarClientes(excluidos = false) {
   const { data, error } = await q;
   if (error) throw new Error("Não foi possível carregar os clientes");
   return data as { id: string; nome: string; tipo: string | null; telefone: string | null; documento: string | null; prazo_dias: number; observacao: string | null }[];
+}
+
+/** Busca tudo em páginas de 1000. */
+async function tudo<T>(consulta: (de: number, ate: number) => PromiseLike<{ data: unknown; error: unknown }>, nome: string) {
+  const todos: T[] = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await consulta(i, i + 999);
+    if (error) throw new Error(`Não foi possível carregar ${nome}`);
+    todos.push(...(data as T[]));
+    if ((data as T[]).length < 1000) return todos;
+  }
+}
+
+export async function listarTitulos(cliente?: string) {
+  const sb = await servidor();
+  return tudo<Titulo>((de, ate) => {
+    const q = sb.from("titulos").select("*").order("data").order("id").range(de, ate);
+    return cliente ? q.eq("cliente_id", cliente) : q;
+  }, "as contas");
+}
+
+export async function listarRecebimentos(cliente?: string) {
+  const sb = await servidor();
+  return tudo<Recebimento>((de, ate) => {
+    const q = sb.from("recebimentos").select("*").is("excluido_em", null).order("data", { ascending: false }).order("id").range(de, ate);
+    return cliente ? q.eq("cliente_id", cliente) : q;
+  }, "os recebimentos");
+}
+
+export type VendaLista = {
+  id: string; cliente_id: string; data: string; vencimento: string; observacao: string | null;
+  clientes: { nome: string } | null;
+  venda_itens: { produto: string; quantidade: number; unidade: string; preco: number; total: number }[];
+};
+export async function listarVendas(f: { de?: string; ate?: string; cliente?: string; excluidos?: boolean }) {
+  const sb = await servidor();
+  return tudo<VendaLista>((de, ate) => {
+    let q = sb.from("vendas").select("id,cliente_id,data,vencimento,observacao,clientes(nome),venda_itens(produto,quantidade,unidade,preco,total)")
+      .order("data", { ascending: false }).order("id").range(de, ate);
+    q = f.excluidos ? q.not("excluido_em", "is", null) : q.is("excluido_em", null);
+    if (f.de) q = q.gte("data", f.de);
+    if (f.ate) q = q.lte("data", f.ate);
+    if (f.cliente) q = q.eq("cliente_id", f.cliente);
+    return q;
+  }, "as vendas");
+}
+
+/** Nomes de todos os clientes, inclusive excluídos (contas antigas continuam aparecendo). */
+export async function nomesClientes() {
+  const sb = await servidor();
+  const { data } = await sb.from("clientes").select("id,nome");
+  return new Map((data ?? []).map((c) => [c.id as string, c.nome as string]));
 }

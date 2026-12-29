@@ -13,7 +13,7 @@ export function Acessos({ atual }: { atual?: Perfil }) {
         <label>Nível<select name="nivel" value={nivel} onChange={(e) => { setNivel(e.target.value); setModelo(true); }}>
           <option value="administrador">Administrador (acesso total)</option><option value="editor">Editor</option><option value="visualizador">Visualizador</option>
         </select></label>
-        <label className="linha"><input type="checkbox" name="ve_financeiro" defaultChecked={atual?.ve_financeiro} />Pode ver valores financeiros</label>
+        <label className="linha"><input type="checkbox" name="ve_financeiro" defaultChecked={atual?.ve_financeiro} />Pode ver valores financeiros (necessário para Vendas e Contas a receber)</label>
       </div>
       {nivel !== "administrador" && (
         <div className="rolagem" key={modelo ? nivel : "salvo"}>

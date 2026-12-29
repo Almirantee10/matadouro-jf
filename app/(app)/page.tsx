@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { exigir } from "@/lib/auth";
-import { listarAbates, listarClientes, type Abate } from "@/lib/dados";
+import { listarAbates, listarClientes, listarTitulos, type Abate } from "@/lib/dados";
 import { data, hoje, MESES, numero, reais } from "@/lib/format";
 import { paginaInicial, pode, veFinanceiro } from "@/lib/permissoes";
 import { animais } from "@/lib/planilha";
@@ -20,24 +20,24 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   const ano = /^\d{4}$/.test(s.ano ?? "") ? s.ano! : hoje().slice(0, 4);
   const chave = (s.ver && s.ver in METRICAS && (fin || s.ver !== "faturamento") ? s.ver : "animais") as keyof typeof METRICAS;
   const metrica = METRICAS[chave];
-  const [lista, clientes] = await Promise.all([
-    listarAbates({ de: `${ano}-01-01`, ate: `${ano}-12-31`, cliente: s.cliente }, fin), listarClientes(),
+  const [lista, clientes, todos] = await Promise.all([
+    listarAbates({ de: `${ano}-01-01`, ate: `${ano}-12-31`, cliente: s.cliente }, fin), listarClientes(), fin ? listarTitulos(s.cliente) : [],
   ]);
+  const titulos = todos.filter((t) => t.data.startsWith(ano));
+  const soma = (f: (t: (typeof titulos)[number]) => number) => titulos.reduce((n, t) => n + Number(f(t)), 0);
 
   const porMes = MESES.map((m, i) => ({ m, v: metrica.de(lista.filter((a) => Number(a.data.slice(5, 7)) === i + 1)) }));
   const maxMes = Math.max(...porMes.map((x) => x.v), 1);
   const porCliente = clientes.map((c) => ({ nome: c.nome, v: metrica.de(lista.filter((a) => a.cliente_id === c.id)) }))
     .filter((c) => c.v > 0).sort((a, b) => b.v - a.v);
   const maxCli = porCliente[0]?.v ?? 1;
-  const total = METRICAS.faturamento.de(lista);
-  const aberto = METRICAS.faturamento.de(lista.filter((a) => a.abate_valores && !a.abate_valores.recebido));
   const n = animais(lista);
   const kg = METRICAS.quilos.de(lista);
   const kpis = [
     ["Animais abatidos", METRICAS.animais.fmt(n)],
     ["Arrobas", numero(kg / 15)],
     ["Peso médio por animal", n ? `${numero(kg / n, 1)} kg` : "—"],
-    ...(fin ? [["Faturamento", reais(total)], ["Recebido", reais(total - aberto)], ["Em aberto", reais(aberto)]] : []),
+    ...(fin ? [["Faturamento com abates", reais(METRICAS.faturamento.de(lista))], ["Outras vendas e serviços", reais(soma((t) => (t.tipo === "venda" ? t.valor : 0)))], ["Recebido", reais(soma((t) => t.pago))], ["Em aberto", reais(soma((t) => t.falta))]] : []),
   ];
 
   return (

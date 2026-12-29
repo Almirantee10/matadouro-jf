@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Confirmar, Formulario } from "@/components/Formulario";
 import { exigir } from "@/lib/auth";
 import { listarClientes } from "@/lib/dados";
-import { pode } from "@/lib/permissoes";
+import { pode, veFinanceiro } from "@/lib/permissoes";
 import { excluirCliente, restaurarCliente, salvarCliente } from "./actions";
 
 export default async function Clientes({ searchParams }: { searchParams: Promise<{ editar?: string; excluidos?: string }> }) {
@@ -35,7 +35,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <thead><tr><th>Nome</th><th>Tipo</th><th>Telefone</th><th className="num">Prazo</th><th /></tr></thead>
           <tbody>{lista.map((c) => (
             <tr key={c.id}>
-              <td>{c.nome}</td><td>{c.tipo ?? "—"}</td><td>{c.telefone ?? "—"}</td><td className="num">{c.prazo_dias} dias</td>
+              <td>{veFinanceiro(p) && !excluidos ? <Link href={`/clientes/${c.id}`}>{c.nome}</Link> : c.nome}</td><td>{c.tipo ?? "—"}</td><td>{c.telefone ?? "—"}</td><td className="num">{c.prazo_dias} dias</td>
               <td><div className="acoes">
                 {excluidos ? <Confirmar acao={restaurarCliente.bind(null, c.id)} texto="Restaurar" pergunta={`Restaurar ${c.nome}?`} className="claro pequeno" /> : <>
                   {pode(p, "clientes", "editar") && <Link className="botao claro pequeno" href={`/clientes?editar=${c.id}`}>Editar</Link>}

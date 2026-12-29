@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Confirmar } from "@/components/Formulario";
 import { exigir } from "@/lib/auth";
-import { listarAbates, listarClientes } from "@/lib/dados";
+import { listarAbates, listarClientes, listarTitulos } from "@/lib/dados";
 import { data, numero, reais } from "@/lib/format";
 import { pode, veFinanceiro } from "@/lib/permissoes";
 import { animais } from "@/lib/planilha";
@@ -14,7 +14,8 @@ export default async function Abates({ searchParams }: { searchParams: Promise<R
   const fin = veFinanceiro(p);
   const s = await searchParams;
   const excluidos = s.excluidos === "1" && pode(p, "abates", "excluir");
-  const [lista, clientes] = await Promise.all([listarAbates({ ...s, excluidos }, fin), listarClientes()]);
+  const [lista, clientes, titulos] = await Promise.all([listarAbates({ ...s, excluidos }, fin), listarClientes(), fin ? listarTitulos(s.cliente) : []]);
+  const falta = new Map(titulos.map((t) => [t.id, Number(t.falta)]));
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   const pagina = Math.min(paginas, Math.max(1, Number(s.pagina) || 1));
   const qs = new URLSearchParams(Object.entries(s).filter(([k, v]) => v && k !== "pagina") as [string, string][]);
@@ -50,7 +51,7 @@ export default async function Abates({ searchParams }: { searchParams: Promise<R
                   <td>{data(a.data)}</td><td>{a.clientes?.nome}</td><td>{a.brinco ?? "—"}</td><td>{a.parte === "banda" ? "Banda" : "Inteiro"}</td>
                   <td className="num">{numero(Number(a.peso_kg), 1)}</td><td className="num">{numero(Number(a.peso_kg) / 15, 2)}</td>
                   {fin && <><td className="num">{reais(Number(a.abate_valores?.valor ?? 0))}</td>
-                    <td><span className={a.abate_valores?.recebido ? "etiqueta" : "etiqueta pendente"}>{a.abate_valores?.recebido ? "Recebido" : "Em aberto"}</span></td></>}
+                    <td>{!excluidos && <span className={falta.get(a.id) ? "etiqueta pendente" : "etiqueta"}>{!falta.get(a.id) ? "Recebido" : falta.get(a.id)! < Number(a.abate_valores?.valor) ? "Parcial" : "Em aberto"}</span>}</td></>}
                   <td><div className="acoes">
                     {excluidos ? <Confirmar acao={restaurarAbate.bind(null, a.id)} texto="Restaurar" pergunta="Restaurar este lançamento?" className="claro pequeno" /> : <>
                       {pode(p, "abates", "editar") && <Link className="botao claro pequeno" href={`/abates/${a.id}`}>Editar</Link>}

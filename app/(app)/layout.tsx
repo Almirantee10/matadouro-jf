@@ -1,6 +1,6 @@
 import { Menu } from "@/components/Menu";
 import { exigir } from "@/lib/auth";
-import { pode } from "@/lib/permissoes";
+import { pode, veFinanceiro } from "@/lib/permissoes";
 import { sair } from "../entrar/actions";
 
 export default async function Casca({ children }: { children: React.ReactNode }) {
@@ -10,6 +10,8 @@ export default async function Casca({ children }: { children: React.ReactNode })
     pode(p, "painel", "ver") && { href: "/", nome: "Painel" },
     pode(p, "abates", "criar") && { href: "/abates/novo", nome: "Lançar abate" },
     pode(p, "abates", "ver") && { href: "/abates", nome: "Abates" },
+    veFinanceiro(p) && pode(p, "vendas", "ver") && { href: "/vendas", nome: "Vendas" },
+    veFinanceiro(p) && pode(p, "financeiro", "ver") && { href: "/receber", nome: "Contas a receber" },
     pode(p, "clientes", "ver") && { href: "/clientes", nome: "Clientes" },
     admin && { href: "/usuarios", nome: "Usuários" },
     admin && { href: "/importar", nome: "Importar planilha" },

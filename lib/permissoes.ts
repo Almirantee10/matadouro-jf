@@ -2,6 +2,8 @@ export const MODULOS = [
   { id: "painel", nome: "Painel", acoes: ["ver"] },
   { id: "abates", nome: "Abates", acoes: ["ver", "criar", "editar", "excluir", "exportar"] },
   { id: "clientes", nome: "Clientes", acoes: ["ver", "criar", "editar", "excluir"] },
+  { id: "vendas", nome: "Vendas", acoes: ["ver", "criar", "editar", "excluir"] },
+  { id: "financeiro", nome: "Contas a receber", acoes: ["ver", "criar", "editar", "excluir", "exportar"] },
 ] as const;
 export const ACOES = ["ver", "criar", "editar", "excluir", "exportar"] as const;
 

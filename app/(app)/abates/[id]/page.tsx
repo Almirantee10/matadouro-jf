@@ -34,7 +34,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
             <label>Preço do cliente<input name="preco" inputMode="decimal" defaultValue={br(v?.preco_cliente)} /></label>
             <label>Preço da @ Agro JF<input name="precoAgro" inputMode="decimal" defaultValue={br(v?.preco_agro)} /></label>
             <label>Conta de recebimento<input name="conta" defaultValue={v?.conta ?? ""} /></label>
-            <label className="linha"><input type="checkbox" name="recebido" defaultChecked={v?.recebido} />Recebido</label>
+            <label className="linha"><input type="checkbox" name="recebido" defaultChecked={v?.recebido} />Pago na hora (sem registrar recebimento)</label>
           </>}
         </div>
         <label>Observação<textarea name="observacao" rows={2} defaultValue={a.observacao ?? ""} /></label>

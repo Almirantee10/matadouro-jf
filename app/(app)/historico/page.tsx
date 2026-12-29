@@ -1,7 +1,7 @@
 import { exigirAdmin } from "@/lib/auth";
 import { servidor } from "@/lib/supabase";
 
-const TABELAS: Record<string, string> = { abates: "Abate", abate_valores: "Valores do abate", clientes: "Cliente", profiles: "Usuário" };
+const TABELAS: Record<string, string> = { abates: "Abate", abate_valores: "Valores do abate", clientes: "Cliente", vendas: "Venda", venda_itens: "Item de venda", recebimentos: "Recebimento", anexos: "Comprovante", profiles: "Usuário" };
 type Reg = Record<string, unknown> | null;
 
 function resumo(antes: Reg, depois: Reg) {

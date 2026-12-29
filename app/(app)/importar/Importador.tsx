@@ -1,24 +1,28 @@
 "use client";
 import { useState } from "react";
 import readXlsxFile from "read-excel-file/browser";
-import { numero } from "@/lib/format";
+import { numero, reais } from "@/lib/format";
 import { animais, lerAbas, type Linha } from "@/lib/planilha";
-import { importarLote } from "./actions";
+import { lerVendas, type Venda } from "@/lib/planilha-vendas";
+import { importarLote, importarLoteVendas } from "./actions";
 
 export function Importador() {
   const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [vendas, setVendas] = useState<Venda[]>([]);
   const [ignoradas, setIgnoradas] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ erro?: string; ok?: string }>({});
   const [ocupado, setOcupado] = useState(false);
 
   async function abrir(arquivo?: File) {
-    setLinhas([]); setIgnoradas([]); setMsg({});
+    setLinhas([]); setVendas([]); setIgnoradas([]); setMsg({});
     if (!arquivo) return;
     setOcupado(true);
     try {
-      const r = lerAbas(await readXlsxFile(arquivo));
-      setLinhas(r.linhas); setIgnoradas(r.ignoradas);
-      if (!r.linhas.length) setMsg({ erro: "Não encontrei abas de abate neste arquivo." });
+      const abas = await readXlsxFile(arquivo);
+      const r = lerAbas(abas);
+      const v = lerVendas(abas);
+      setLinhas(r.linhas); setVendas(v.vendas); setIgnoradas([...r.ignoradas, ...v.ignoradas]);
+      if (!r.linhas.length && !v.vendas.length) setMsg({ erro: "Não encontrei abas de abate ou vendas neste arquivo." });
     } catch {
       setMsg({ erro: "Não consegui ler o arquivo. Envie uma planilha .xlsx." });
     }
@@ -27,22 +31,33 @@ export function Importador() {
 
   async function importar() {
     setOcupado(true);
-    let novas = 0;
-    for (let i = 0; i < linhas.length; i += 200) {
-      setMsg({ ok: `Importando ${i} de ${linhas.length}…` });
-      const r = await importarLote(linhas.slice(i, i + 200)).catch(() => ({ erro: "Falha de conexão", novas: 0 }));
-      if (r.erro) { setMsg({ erro: `A importação parou: ${r.erro}. Pode importar de novo, nada será duplicado.` }); setOcupado(false); return; }
-      novas += r.novas ?? 0;
+    const enviar = async <T,>(lista: T[], acao: (l: T[]) => Promise<{ erro?: string; novas?: number }>, nome: string) => {
+      let novas = 0;
+      for (let i = 0; i < lista.length; i += 200) {
+        setMsg({ ok: `Importando ${nome}: ${i} de ${lista.length}…` });
+        const r = await acao(lista.slice(i, i + 200)).catch(() => ({ erro: "falha de conexão", novas: 0 }));
+        if (r.erro) throw new Error(r.erro);
+        novas += r.novas ?? 0;
+      }
+      return novas;
+    };
+    try {
+      const a = await enviar(linhas, importarLote, "abates");
+      const v = await enviar(vendas, importarLoteVendas, "vendas e serviços");
+      setMsg({ ok: `Pronto: ${a} abates e ${v} vendas novos. O que já existia não foi duplicado.` });
+      setLinhas([]); setVendas([]);
+    } catch (e) {
+      setMsg({ erro: `A importação parou: ${(e as Error).message}. Pode importar de novo, nada será duplicado.` });
     }
-    setMsg({ ok: `Pronto: ${novas} lançamentos novos, ${linhas.length - novas} já existiam.` });
-    setLinhas([]); setOcupado(false);
+    setOcupado(false);
   }
 
   return (
     <section className="cartao">
-      <label>Planilha de abates (.xlsx)<input type="file" accept=".xlsx" disabled={ocupado} onChange={(e) => abrir(e.target.files?.[0])} /></label>
-      {linhas.length > 0 && <>
-        <p><b>{linhas.length}</b> lançamentos · {numero(animais(linhas), 1)} animais · {numero(linhas.reduce((s, l) => s + l.peso_kg, 0), 1)} kg · {new Set(linhas.map((l) => l.cliente)).size} clientes</p>
+      <label>Planilha do matadouro (.xlsx)<input type="file" accept=".xlsx" disabled={ocupado} onChange={(e) => abrir(e.target.files?.[0])} /></label>
+      {(linhas.length > 0 || vendas.length > 0) && <>
+        <p><b>{linhas.length}</b> abates · {numero(animais(linhas), 1)} animais · {numero(linhas.reduce((s, l) => s + l.peso_kg, 0), 1)} kg</p>
+        <p><b>{vendas.length}</b> vendas e serviços · {reais(vendas.reduce((s, v) => s + v.total, 0))}</p>
         <div><button onClick={importar} disabled={ocupado}>{ocupado ? "Importando…" : "Importar para o sistema"}</button></div>
       </>}
       {ignoradas.length > 0 && <details><summary>{ignoradas.length} linhas ignoradas</summary>{ignoradas.slice(0, 50).map((i) => <p key={i} className="nota">{i}</p>)}</details>}
