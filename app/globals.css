@@ -390,3 +390,9 @@ input[aria-invalid=true] { border-color: var(--erro); }
 .graficos-cliente > .cartao:not(.cheio) h2 { font-size: .9rem; font-weight: 600; }
 .graficos-cliente > .cartao:not(.cheio) .plot { height: 160px; }
 .graficos-cliente > .cartao:not(.cheio) .leitura { font-size: .76rem; }
+
+/* Montar gráfico: três passos em um cartão. */
+.montagem { display: grid; gap: 10px; }
+.montagem h2 { margin: 6px 0 0; font-size: .95rem; }
+.montagem .nota { margin: 0 0 4px; }
+.montagem .acoes { flex-wrap: wrap; }
