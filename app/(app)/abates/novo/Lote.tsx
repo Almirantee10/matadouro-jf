@@ -11,9 +11,9 @@ import { data, lerNumero, numero, reais } from "@/lib/format";
 import { salvarLote, type Item } from "../actions";
 
 const vazio = (): Item => ({ brinco: "", sexo: "", parte: "inteiro", peso: "" });
-export type Preco = { unidade: string; preco: string; precoAgro: string };
+type Preco = { unidade: string; preco: string; precoAgro: string };
 
-export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; precos: Record<string, Preco>; fin: boolean; hoje: string; criaCliente: boolean }) {
+export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; fin: boolean; hoje: string; criaCliente: boolean }) {
   const rota = useRouter();
   const [dia, setDia] = useState(hoje);
   const [cliente, setCliente] = useState("");
@@ -60,7 +60,7 @@ export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: {
         <legend>Identificação</legend>
         <div className="grade">
           <label>Data do abate<input type="date" value={dia} max={hoje} onChange={(e) => { setDia(e.target.value); setRevisando(false); }} required /></label>
-          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRevisando(false); setPreco(precos[id] ?? { unidade: "arroba", preco: "", precoAgro: "" }); }} />
+          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRevisando(false); setPreco((p) => ({ ...p, preco: "", precoAgro: "" })); }} />
         </div>
       </fieldset>
       {fin && <fieldset>
@@ -75,7 +75,6 @@ export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: {
           <label>Preço da @ Agro JF (R$)<Moeda value={preco.precoAgro} onChange={(e) => { setPreco({ ...preco, precoAgro: e.target.value }); setRevisando(false); }} /></label>
         </div>
         {soAgro && <p className="nota">Este cliente paga o preço da @ Agro JF.</p>}
-        {!!precos[cliente] && <p className="nota">Preços preenchidos com o último lançamento deste cliente.</p>}
       </fieldset>}
       <fieldset>
         <legend>Animais e pesagem</legend>
