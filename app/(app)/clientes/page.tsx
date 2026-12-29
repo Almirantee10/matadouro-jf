@@ -29,6 +29,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
             <label>Prazo de pagamento (dias)<input name="prazo" type="number" min="0" defaultValue={atual?.prazo_dias ?? 0} /></label>
           </div>
           <label>Observação<input name="observacao" defaultValue={atual?.observacao ?? ""} /></label>
+          <label className="linha"><input type="checkbox" name="usa_preco_agro" defaultChecked={atual?.usa_preco_agro} />Preço da arroba é o da Agro JF (sem preço de terceiro)</label>
           <label className="linha"><input type="checkbox" name="inativo" defaultChecked={atual?.inativo} />Inativo (não vendemos mais; continua no histórico e nos relatórios)</label>
           {atual && <Link href="/clientes">Cancelar</Link>}
         </Formulario>

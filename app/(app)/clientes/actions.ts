@@ -8,7 +8,7 @@ import { servidor } from "@/lib/supabase";
 export async function salvarCliente(id: string | null, _: Estado, f: FormData): Promise<Estado> {
   await exigir("clientes", id ? "editar" : "criar");
   const t = (c: string) => String(f.get(c) ?? "").trim() || null;
-  const dados = { nome: t("nome"), tipo: t("tipo"), telefone: t("telefone"), documento: t("documento"), prazo_dias: Math.max(0, Number(f.get("prazo")) || 0), observacao: t("observacao"), inativo: f.get("inativo") === "on" };
+  const dados = { nome: t("nome"), tipo: t("tipo"), telefone: t("telefone"), documento: t("documento"), prazo_dias: Math.max(0, Number(f.get("prazo")) || 0), observacao: t("observacao"), inativo: f.get("inativo") === "on", usa_preco_agro: f.get("usa_preco_agro") === "on" };
   if (!dados.nome) return { erro: "Informe o nome." };
   const sb = await servidor();
   const { error } = id ? await sb.from("clientes").update(dados).eq("id", id) : await sb.from("clientes").insert(dados);

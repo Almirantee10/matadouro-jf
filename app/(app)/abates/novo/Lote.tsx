@@ -13,7 +13,7 @@ import { salvarLote, type Item } from "../actions";
 const vazio = (): Item => ({ brinco: "", sexo: "", parte: "inteiro", peso: "" });
 export type Preco = { unidade: string; preco: string; precoAgro: string };
 
-export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: { id: string; nome: string }[]; precos: Record<string, Preco>; fin: boolean; hoje: string; criaCliente: boolean }) {
+export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; precos: Record<string, Preco>; fin: boolean; hoje: string; criaCliente: boolean }) {
   const rota = useRouter();
   const [dia, setDia] = useState(hoje);
   const [cliente, setCliente] = useState("");
@@ -30,8 +30,11 @@ export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: {
   const pesos = itens.map((i) => lerNumero(i.peso) ?? 0);
   const kg = pesos.reduce((a, b) => a + b, 0);
   const animais = itens.reduce((n, i, j) => n + (pesos[j] ? (i.parte === "banda" ? 0.5 : 1) : 0), 0);
-  const unit = lerNumero(preco.preco) || lerNumero(preco.precoAgro) || 0;
-  const unidade = lerNumero(preco.preco) ? preco.unidade : "arroba";
+  // Para quem paga o preço da Agro JF, o preço de terceiro não entra na conta.
+  const soAgro = !!clientes.find((c) => c.id === cliente)?.usa_preco_agro;
+  const proprio = soAgro ? null : lerNumero(preco.preco);
+  const unit = proprio || lerNumero(preco.precoAgro) || 0;
+  const unidade = proprio ? preco.unidade : "arroba";
   const total = unidade === "arroba" ? (kg / 15) * unit : unidade === "quilo" ? kg * unit : pesos.filter(Boolean).length * unit;
   const invalido = pesos.some((p, i) => itens[i].peso.trim() && (p <= 0 || p >= 2000));
   const qtd = numero(animais, animais % 1 ? 1 : 0);
@@ -44,7 +47,7 @@ export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: {
     setTimeout(() => document.getElementById("resumo")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   };
   const salvar = (outro: boolean) => iniciar(async () => {
-    const r = await salvarLote({ data: dia, cliente, ...preco, itens }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
+    const r = await salvarLote({ data: dia, cliente, ...preco, ...(soAgro && { preco: "", unidade: "arroba" }), itens }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
     setEstado(r);
     if (!r.ok) return;
     setItens([vazio()]); setRevisando(false); avisar(r.ok);
@@ -63,12 +66,15 @@ export function Lote({ clientes, precos, fin, hoje, criaCliente }: { clientes: {
       {fin && <fieldset>
         <legend>Valores</legend>
         <div className="grade">
+          {!soAgro && <>
           <label>Cobrar por<select value={preco.unidade} onChange={(e) => { setPreco({ ...preco, unidade: e.target.value }); setRevisando(false); }}>
             <option value="arroba">Arroba</option><option value="quilo">Quilo</option><option value="animal">Animal</option>
           </select></label>
           <label>Preço do cliente (R$)<Moeda value={preco.preco} onChange={(e) => { setPreco({ ...preco, preco: e.target.value }); setRevisando(false); }} /></label>
+          </>}
           <label>Preço da @ Agro JF (R$)<Moeda value={preco.precoAgro} onChange={(e) => { setPreco({ ...preco, precoAgro: e.target.value }); setRevisando(false); }} /></label>
         </div>
+        {soAgro && <p className="nota">Este cliente paga o preço da @ Agro JF.</p>}
         {!!precos[cliente] && <p className="nota">Preços preenchidos com o último lançamento deste cliente.</p>}
       </fieldset>}
       <fieldset>
