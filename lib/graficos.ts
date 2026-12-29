@@ -7,7 +7,7 @@ export type Ab = {
 };
 export type Serie = { nome: string; cor: string; v: (number | null)[] };
 
-export const CORES = ["#006633", "#2F7FD1", "#E09A00", "#8A4FBF", "#C8385A", "#0E8F9E", "#8A6A00"];
+export const CORES = ["#A83240", "#2B7FC4", "#D28C10", "#4B3BA8", "#2E7D4F", "#0E8F9E", "#7D6A6D"];
 export const CINZA = "#7D8A83";
 export const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 

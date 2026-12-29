@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { Aviso } from "@/components/Aviso";
 import { Menu, type ItemMenu } from "@/components/Menu";
 import { exigir } from "@/lib/auth";
+import { data } from "@/lib/format";
+import { servidor } from "@/lib/supabase";
 import { pode, veFinanceiro } from "@/lib/permissoes";
 import { sair } from "../entrar/actions";
 
@@ -10,21 +12,28 @@ export default async function Casca({ children }: { children: React.ReactNode })
   const admin = p.nivel === "administrador";
   const item = (visivel: boolean, grupo: string, href: string, nome: string, icone: ItemMenu["icone"]) => (visivel ? [{ grupo, href, nome, icone }] : []);
   const itens: ItemMenu[] = [
-    ...item(pode(p, "painel", "ver"), "Visão geral", "/", "Painel", "painel"),
-    ...item(pode(p, "painel", "ver"), "Visão geral", "/graficos", "Gráficos", "graficos"),
+    ...item(pode(p, "painel", "ver"), "Painéis", "/", "Visão geral", "painel"),
+    ...item(pode(p, "painel", "ver") && veFinanceiro(p), "Painéis", "/preco", "Preço da arroba", "preco"),
+    ...item(pode(p, "painel", "ver"), "Painéis", "/painel/abates", "Abates", "abates"),
+    ...item(pode(p, "painel", "ver"), "Painéis", "/painel/clientes", "Clientes", "clientes"),
+    ...item(pode(p, "painel", "ver") && veFinanceiro(p) && pode(p, "financeiro", "ver"), "Painéis", "/acertos", "Acertos", "acertos"),
+    ...item(pode(p, "painel", "ver") && veFinanceiro(p), "Painéis", "/subprodutos", "Subprodutos", "subprodutos"),
+    ...item(pode(p, "painel", "ver"), "Painéis", "/graficos", "Montar gráfico", "graficos"),
     ...item(pode(p, "abates", "criar"), "Operacional", "/abates/novo", "Lançar abate", "lancar"),
-    ...item(pode(p, "abates", "ver"), "Operacional", "/abates", "Abates", "abates"),
+    ...item(pode(p, "abates", "ver"), "Operacional", "/abates", "Lançamentos", "lancamentos"),
     ...item(pode(p, "abates", "ver") || (veFinanceiro(p) && pode(p, "vendas", "ver")), "Operacional", "/planilha", "Planilha", "planilha"),
     ...item(veFinanceiro(p) && pode(p, "vendas", "ver"), "Operacional", "/vendas", "Vendas", "vendas"),
     ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/receber", "Contas a receber", "receber"),
-    ...item(pode(p, "clientes", "ver"), "Cadastros", "/clientes", "Clientes", "clientes"),
+    ...item(pode(p, "clientes", "ver"), "Cadastros", "/clientes", "Cadastro de clientes", "cadastro"),
     ...item(admin, "Gerenciamento", "/usuarios", "Usuários", "usuarios"),
     ...item(admin, "Gerenciamento", "/importar", "Importar planilha", "importar"),
     ...item(admin, "Gerenciamento", "/historico", "Histórico", "historico"),
   ];
+  const sb = await servidor();
+  const { data: ultimo } = await sb.from("abates").select("data").is("excluido_em", null).order("data", { ascending: false }).limit(1);
   return (
     <div className="casca">
-      <Suspense><Menu itens={itens} nome={p.nome} sair={sair} /><Aviso /></Suspense>
+      <Suspense><Menu itens={itens} nome={p.nome} ate={ultimo?.[0] ? data(ultimo[0].data) : undefined} sair={sair} /><Aviso /></Suspense>
       <main>{children}</main>
     </div>
   );

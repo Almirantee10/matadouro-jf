@@ -1,13 +1,13 @@
 "use client";
-import { Beef, ChartColumn, ClipboardList, FileUp, HandCoins, History, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ShoppingCart, Table2, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ShoppingCart, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, planilha: Table2, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History };
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History };
 export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES };
 
-export function Menu({ itens, nome, sair }: { itens: ItemMenu[]; nome: string; sair: () => Promise<void> }) {
+export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: string; ate?: string; sair: () => Promise<void> }) {
   const atual = usePathname();
   const busca = useSearchParams().toString();
   const rota = useRouter();
@@ -31,6 +31,7 @@ export function Menu({ itens, nome, sair }: { itens: ItemMenu[]; nome: string; s
     <nav className={["menu", aberto && "aberto", recolhido && "recolhido"].filter(Boolean).join(" ")} aria-label="Menu principal">
       <div className="menu-topo">
         <img src="/logo.png" alt="Grupo JF" />
+        <div className="marca"><b>Matadouro JF</b><span>Painel de Abates</span></div>
         <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
       </div>
@@ -51,7 +52,7 @@ export function Menu({ itens, nome, sair }: { itens: ItemMenu[]; nome: string; s
         ))}
         <form action={sair}><button title="Sair"><LogOut size={18} aria-hidden /><span>Sair</span></button></form>
         <button type="button" className="so-computador" onClick={alternar} title={recolhido ? "Expandir menu" : "Recolher menu"} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}><PanelLeft size={18} aria-hidden /><span>Recolher</span></button>
-        <p className="rodape">{nome}<br />Desenvolvido por No Negócio</p>
+        <p className="rodape">{ate && <>Dados até<br /><b>{ate}</b><br /><br /></>}{nome}<br />Desenvolvido por No Negócio</p>
       </div>
     </nav>
   );

@@ -65,6 +65,13 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
     URL.revokeObjectURL(a.href);
   }
 
+  // Números sobre o gráfico. Valores grandes em reais saem em milhares ("397"), como no painel impresso.
+  const mil = formato === "reais" && !emLinha && max >= 10000 || formato === "reais" && emLinha && max >= 10000;
+  const rot = (v: number) => (mil ? numero(v / 1000, v < 100000 ? 1 : 0) : numero(v, Math.abs(v % 1) > 0.001 ? (formato === "reais" ? 2 : 1) : 0));
+  // No cartão: totais das barras e as pontas das linhas. Ampliado: tudo.
+  const mostraPonto = (i: number, v: (number | null)[]) => cheio || i === v.findIndex((x) => x) || i === v.reduce<number>((u, x, j) => (x ? j : u), 0);
+  const emCima = (i: number) => (tipo === "empilhado" ? soma(coluna(i)) : series.length === 1 ? series[0].v[i] ?? 0 : 0);
+
   const detalhe = (i: number) =>
     `${rotulos[i]}: ` + (series.length === 1 ? formatar(series[0].v[i], formato)
       : series.filter((s) => s.v[i]).map((s) => `${s.nome} ${formatar(s.v[i], formato)}`).join(" · ") + (semTotal ? "" : ` · total ${formatar(soma(coluna(i)), formato)}`));
@@ -119,7 +126,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
             <tr key={s.nome}><th>{s.nome}</th>{rotulos.map((r, i) => {
               // Cada linha tem sua própria escala, para o cliente menor também aparecer.
               const forca = (s.v[i] ?? 0) / Math.max(1e-9, ...s.v.map((x) => x ?? 0));
-              return <td key={r} className={ponto === i ? "ativa" : undefined} onClick={() => setPonto(i)} title={`${s.nome}, ${r}: ${formatar(s.v[i], formato)}`} style={{ background: `rgba(0,102,51,${forca * 0.85})`, color: forca > 0.55 ? "#fff" : undefined }}>{s.v[i] ? curto(s.v[i]!) : ""}</td>;
+              return <td key={r} className={ponto === i ? "ativa" : undefined} onClick={() => setPonto(i)} title={`${s.nome}, ${r}: ${formatar(s.v[i], formato)}`} style={{ background: `rgba(168,50,64,${forca * 0.85})`, color: forca > 0.55 ? "#fff" : undefined }}>{s.v[i] ? curto(s.v[i]!) : ""}</td>;
             })}</tr>
           ))}</tbody>
         </table>
@@ -129,7 +136,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
     corpo = (
       <div className="rolagem">
         <div className="plot" onMouseLeave={() => !cheio && setPonto(null)} style={{ minWidth: rotulos.length * (tipo === "barras" ? Math.max(24, series.length * 12) : 24) }}>
-          <span className="topo-escala">{curto(max)}</span>
+          {mil && <span className="topo-escala">em mil R$</span>}
           {min > 0 && <span className="base-escala">{curto(min)}</span>}
           {emLinha && (
             <svg className="linhas" viewBox={`0 0 ${rotulos.length * 10} 100`} preserveAspectRatio="none" aria-hidden>
@@ -141,10 +148,11 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
             <div className={ponto === i ? "col ativa" : "col"} key={r} {...marca(i)}>
               <div className="area">
                 {emLinha && series.map((s) => s.v[i] != null && <i className="ponto" key={s.nome} style={{ bottom: `${pct(s.v[i]!)}%`, background: s.cor }} />)}
-                {tipo === "barras" && <div className="juntas">{series.map((s) => <span key={s.nome}><i style={{ bottom: `${pct(Math.min(0, s.v[i] ?? 0))}%`, height: `${(Math.abs(s.v[i] ?? 0) / (max - min)) * 100}%`, background: corDe(s, i) }} /></span>)}</div>}
-                {tipo === "empilhado" && <div className="pilha">{series.map((s) => (s.v[i] ?? 0) > 0 && <i key={s.nome} style={{ height: `${(s.v[i]! / max) * 100}%`, background: corDe(s, i) }} />)}</div>}
+                {emLinha && (series.length <= 2 || cheio) && series.map((s, j) => s.v[i] ? mostraPonto(i, s.v) && <em key={"v" + s.nome} className={`valor na-linha${j ? " abaixo" : ""}`} style={{ bottom: `${pct(s.v[i]!)}%`, color: series.length > 1 ? s.cor : undefined }}>{rot(s.v[i]!)}</em> : null)}
+                {tipo === "barras" && <div className="juntas">{series.map((s) => <span key={s.nome}><i style={{ bottom: `${pct(Math.min(0, s.v[i] ?? 0))}%`, height: `${(Math.abs(s.v[i] ?? 0) / (max - min)) * 100}%`, background: corDe(s, i) }} />{cheio && series.length > 1 && !!s.v[i] && <em className="valor de-barra" style={{ bottom: `${pct(Math.max(0, s.v[i]!))}%` }}>{rot(s.v[i]!)}</em>}</span>)}</div>}
+                {tipo === "empilhado" && <div className="pilha">{series.map((s) => (s.v[i] ?? 0) > 0 && <i key={s.nome} style={{ height: `${(s.v[i]! / max) * 100}%`, background: corDe(s, i) }}>{cheio && series.length > 1 && s.v[i]! / max > 0.07 && <em>{rot(s.v[i]!)}</em>}</i>)}</div>}
+                {!emLinha && !!emCima(i) && (cheio || rotulos.length <= 13) && <em className={!cheio && rotulos.length > 7 && rot(emCima(i)).length > 4 ? "valor muitos" : "valor"} style={{ bottom: `${pct(Math.max(0, emCima(i)))}%` }}>{rot(emCima(i))}</em>}
               </div>
-              {cheio && !emLinha && (series.length === 1 || tipo === "empilhado") && <em className={rotulos.length > 7 ? "valor muitos" : "valor"} style={{ bottom: `calc(20px + ${pct(Math.max(0, tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0))}% * var(--area))` }}>{curto(tipo === "empilhado" ? soma(coluna(i)) : series[0].v[i] ?? 0)}</em>}
               <small>{r}</small>
             </div>
           ))}
