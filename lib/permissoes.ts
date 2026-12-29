@@ -1,5 +1,5 @@
 export const MODULOS = [
-  { id: "painel", nome: "Painel", acoes: ["ver"] },
+  { id: "painel", nome: "Painel e gráficos", acoes: ["ver", "exportar"] },
   { id: "abates", nome: "Abates", acoes: ["ver", "criar", "editar", "excluir", "exportar"] },
   { id: "clientes", nome: "Clientes", acoes: ["ver", "criar", "editar", "excluir"] },
   { id: "vendas", nome: "Vendas", acoes: ["ver", "criar", "editar", "excluir"] },

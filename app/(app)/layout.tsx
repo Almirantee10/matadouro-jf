@@ -8,6 +8,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
   const admin = p.nivel === "administrador";
   const itens = [
     pode(p, "painel", "ver") && { href: "/", nome: "Painel" },
+    pode(p, "painel", "ver") && { href: "/graficos", nome: "Gráficos" },
     pode(p, "abates", "criar") && { href: "/abates/novo", nome: "Lançar abate" },
     pode(p, "abates", "ver") && { href: "/abates", nome: "Abates" },
     veFinanceiro(p) && pode(p, "vendas", "ver") && { href: "/vendas", nome: "Vendas" },

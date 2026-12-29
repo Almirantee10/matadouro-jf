@@ -6,7 +6,7 @@ export type Abate = {
   id: string; data: string; cliente_id: string; brinco: string | null; sexo: string | null; parte: "inteiro" | "banda";
   peso_kg: number; observacao: string | null; excluido_em: string | null;
   clientes: { nome: string } | null;
-  abate_valores: { unidade: string; preco_cliente: number | null; preco_agro: number | null; valor: number; recebido: boolean; conta: string | null } | null;
+  abate_valores: { unidade: string; preco_cliente: number | null; preco_agro: number | null; valor: number; recebido: boolean; conta: string | null; valor_agro: number } | null;
 };
 export type Filtro = { de?: string; ate?: string; cliente?: string; brinco?: string; excluidos?: boolean };
 
@@ -14,7 +14,7 @@ export type Filtro = { de?: string; ate?: string; cliente?: string; brinco?: str
 export async function listarAbates(f: Filtro, financeiro: boolean) {
   const sb = await servidor();
   const todos: Abate[] = [];
-  const campos = `id,data,cliente_id,brinco,sexo,parte,peso_kg,observacao,excluido_em,clientes(nome)${financeiro ? ",abate_valores(unidade,preco_cliente,preco_agro,valor,recebido,conta)" : ""}`;
+  const campos = `id,data,cliente_id,brinco,sexo,parte,peso_kg,observacao,excluido_em,clientes(nome)${financeiro ? ",abate_valores(unidade,preco_cliente,preco_agro,valor,valor_agro,recebido,conta)" : ""}`;
   for (let i = 0; ; i += 1000) {
     let q = sb.from("abates").select(campos).order("data", { ascending: false }).order("criado_em", { ascending: false }).order("id").range(i, i + 999);
     q = f.excluidos ? q.not("excluido_em", "is", null) : q.is("excluido_em", null);
