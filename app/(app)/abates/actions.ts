@@ -7,9 +7,14 @@ import { lerNumero } from "@/lib/format";
 import { veFinanceiro } from "@/lib/permissoes";
 import { servidor } from "@/lib/supabase";
 
+async function usaPrecoAgro(sb: Awaited<ReturnType<typeof servidor>>, cliente: string) {
+  const { data } = await sb.from("clientes").select("usa_preco_agro").eq("id", cliente).maybeSingle();
+  return !!data?.usa_preco_agro;
+}
+
 export type Item = { brinco: string; sexo: string; parte: string; peso: string };
 
-export async function salvarLote(lote: { data: string; cliente: string; unidade: string; preco: string; precoAgro: string; itens: Item[] }): Promise<Estado> {
+export async function salvarLote(lote: { data: string; cliente: string; unidade: string; preco: string; itens: Item[] }): Promise<Estado> {
   const p = await exigir("abates", "criar");
   const itens = lote.itens.filter((i) => i.peso.trim()).map((i) => ({ ...i, peso_kg: lerNumero(i.peso) }));
   if (!lote.data || !lote.cliente) return { erro: "Escolha a data e o cliente." };
@@ -17,9 +22,12 @@ export async function salvarLote(lote: { data: string; cliente: string; unidade:
   if (itens.some((i) => !i.peso_kg || i.peso_kg <= 0 || i.peso_kg >= 2000)) return { erro: "Há um peso inválido na lista." };
   const fin = veFinanceiro(p);
   const sb = await servidor();
+  // Um só preço é digitado: conforme o cliente, ele conta como preço Agro JF ou preço do cliente.
+  const agro = await usaPrecoAgro(sb, lote.cliente);
+  const preco = fin ? lerNumero(lote.preco) : null;
   const { data: n, error } = await sb.rpc("salvar_lote", {
-    p_data: lote.data, p_cliente: lote.cliente, p_itens: itens, p_unidade: lote.unidade,
-    p_preco: fin ? lerNumero(lote.preco) : null, p_preco_agro: fin ? lerNumero(lote.precoAgro) : null,
+    p_data: lote.data, p_cliente: lote.cliente, p_itens: itens, p_unidade: agro ? "arroba" : lote.unidade,
+    p_preco: agro ? null : preco, p_preco_agro: agro ? preco : null,
   });
   if (error) return { erro: "Não foi possível salvar. Confira os dados e sua permissão." };
   revalidatePath("/", "layout");
@@ -37,8 +45,11 @@ export async function editarAbate(id: string, _: Estado, f: FormData): Promise<E
   }).eq("id", id).select("id");
   if (error || !data.length) return { erro: "Não foi possível salvar." };
   if (veFinanceiro(p)) {
+    const agro = await usaPrecoAgro(sb, String(f.get("cliente")));
+    const preco = lerNumero(f.get("preco"));
     const { error: e2 } = await sb.from("abate_valores").update({
-      unidade: f.get("unidade"), preco_cliente: lerNumero(f.get("preco")), preco_agro: lerNumero(f.get("precoAgro")),
+      // Fora da Agro JF, o preço Agro já gravado fica como histórico.
+      unidade: f.get("unidade"), ...(agro ? { preco_cliente: null, preco_agro: preco } : { preco_cliente: preco }),
       recebido: f.get("recebido") === "on", conta: String(f.get("conta")).trim() || null,
     }).eq("abate_id", id);
     if (e2) return { erro: "O abate foi salvo, mas os valores não." };

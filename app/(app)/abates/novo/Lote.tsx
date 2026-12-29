@@ -11,13 +11,13 @@ import { data, lerNumero, numero, reais } from "@/lib/format";
 import { salvarLote, type Item } from "../actions";
 
 const vazio = (): Item => ({ brinco: "", sexo: "", parte: "inteiro", peso: "" });
-type Preco = { unidade: string; preco: string; precoAgro: string };
+type Preco = { unidade: string; preco: string };
 
 export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; fin: boolean; hoje: string; criaCliente: boolean }) {
   const rota = useRouter();
   const [dia, setDia] = useState(hoje);
   const [cliente, setCliente] = useState("");
-  const [preco, setPreco] = useState<Preco>({ unidade: "arroba", preco: "", precoAgro: "" });
+  const [preco, setPreco] = useState<Preco>({ unidade: "arroba", preco: "" });
   const [itens, setItens] = useState<Item[]>([vazio()]);
   const [estado, setEstado] = useState<Estado>({});
   const [revisando, setRevisando] = useState(false);
@@ -30,11 +30,10 @@ export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: str
   const pesos = itens.map((i) => lerNumero(i.peso) ?? 0);
   const kg = pesos.reduce((a, b) => a + b, 0);
   const animais = itens.reduce((n, i, j) => n + (pesos[j] ? (i.parte === "banda" ? 0.5 : 1) : 0), 0);
-  // Para quem paga o preço da Agro JF, o preço de terceiro não entra na conta.
+  // A casa de carne da Agro JF é sempre cobrada por arroba.
   const soAgro = !!clientes.find((c) => c.id === cliente)?.usa_preco_agro;
-  const proprio = soAgro ? null : lerNumero(preco.preco);
-  const unit = proprio || lerNumero(preco.precoAgro) || 0;
-  const unidade = proprio ? preco.unidade : "arroba";
+  const unit = lerNumero(preco.preco) || 0;
+  const unidade = soAgro ? "arroba" : preco.unidade;
   const total = unidade === "arroba" ? (kg / 15) * unit : unidade === "quilo" ? kg * unit : pesos.filter(Boolean).length * unit;
   const invalido = pesos.some((p, i) => itens[i].peso.trim() && (p <= 0 || p >= 2000));
   const qtd = numero(animais, animais % 1 ? 1 : 0);
@@ -47,7 +46,7 @@ export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: str
     setTimeout(() => document.getElementById("resumo")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   };
   const salvar = (outro: boolean) => iniciar(async () => {
-    const r = await salvarLote({ data: dia, cliente, ...preco, ...(soAgro && { preco: "", unidade: "arroba" }), itens }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
+    const r = await salvarLote({ data: dia, cliente, ...preco, itens }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
     setEstado(r);
     if (!r.ok) return;
     setItens([vazio()]); setRevisando(false); avisar(r.ok);
@@ -60,21 +59,17 @@ export function Lote({ clientes, fin, hoje, criaCliente }: { clientes: { id: str
         <legend>Identificação</legend>
         <div className="grade">
           <label>Data do abate<input type="date" value={dia} max={hoje} onChange={(e) => { setDia(e.target.value); setRevisando(false); }} required /></label>
-          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRevisando(false); setPreco((p) => ({ ...p, preco: "", precoAgro: "" })); }} />
+          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRevisando(false); setPreco((p) => ({ ...p, preco: "" })); }} />
         </div>
       </fieldset>
       {fin && <fieldset>
         <legend>Valores</legend>
         <div className="grade">
-          {!soAgro && <>
-          <label>Cobrar por<select value={preco.unidade} onChange={(e) => { setPreco({ ...preco, unidade: e.target.value }); setRevisando(false); }}>
+          {!soAgro && <label>Cobrar por<select value={preco.unidade} onChange={(e) => { setPreco({ ...preco, unidade: e.target.value }); setRevisando(false); }}>
             <option value="arroba">Arroba</option><option value="quilo">Quilo</option><option value="animal">Animal</option>
-          </select></label>
-          <label>Preço do cliente (R$)<Moeda value={preco.preco} onChange={(e) => { setPreco({ ...preco, preco: e.target.value }); setRevisando(false); }} /></label>
-          </>}
-          <label>Preço da @ Agro JF (R$)<Moeda value={preco.precoAgro} onChange={(e) => { setPreco({ ...preco, precoAgro: e.target.value }); setRevisando(false); }} /></label>
+          </select></label>}
+          <label>Preço (R$)<Moeda value={preco.preco} onChange={(e) => { setPreco({ ...preco, preco: e.target.value }); setRevisando(false); }} /></label>
         </div>
-        {soAgro && <p className="nota">Este cliente paga o preço da @ Agro JF.</p>}
       </fieldset>}
       <fieldset>
         <legend>Animais e pesagem</legend>
