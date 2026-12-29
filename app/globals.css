@@ -367,3 +367,13 @@ input[aria-invalid=true] { border-color: var(--erro); }
 .col .area > .valor.na-linha.abaixo { margin-bottom: -19px; }
 @media screen and (max-width: 820px) { .menu .menu-titulo { display: none; } .menu .marca { flex: 1; padding: 0; } }
 .linhas { top: 30px; height: calc(100% - 48px); }
+
+/* Ampliado: números completos, em pé. */
+.cheio .plot { padding-top: 116px; height: max(440px, calc(100dvh - 380px)); }
+.cheio .linhas { top: 116px; height: calc(100% - 134px); }
+.cheio .col .valor, .cheio .pilha i em { writing-mode: vertical-rl; white-space: nowrap; }
+.cheio .col .valor { transform: translateX(-50%) rotate(180deg); }
+.cheio .pilha i em { transform: rotate(180deg); }
+.cheio .col .valor { font-size: .72rem; }
+.cheio .pilha i em { font-size: .64rem; justify-content: center; }
+.cheio .col .area > .valor.na-linha.abaixo { margin-bottom: -96px; }
