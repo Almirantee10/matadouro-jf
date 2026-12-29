@@ -4,7 +4,7 @@ import { Grafico, type Formato } from "@/components/Grafico";
 import { Indicador } from "@/components/Indicador";
 import { exigir } from "@/lib/auth";
 import { entradas, resumoCliente } from "@/lib/contas";
-import { listarAbates, listarClientes, listarRecebimentos, listarTitulos, type Abate } from "@/lib/dados";
+import { listarAbates, listarClientes, listarRecebimentos, listarTitulos, listarVendas, type Abate } from "@/lib/dados";
 import { data, hoje, numero, reais } from "@/lib/format";
 import { CINZA, CORES, paleta, precoCobrado } from "@/lib/graficos";
 import { baldes, dentro, periodo, variacao, type Intervalo } from "@/lib/periodo";
@@ -27,8 +27,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   const per = periodo(s, agora, "ano");
   const ver = s.ver && s.ver in METRICAS ? s.ver : "animais";
   const metrica = METRICAS[ver];
-  const [abates, clientes, titulos, recebimentos] = await Promise.all([
-    listarAbates({ cliente: s.cliente }, fin), listarClientes(), fin ? listarTitulos(s.cliente) : [], fin ? listarRecebimentos(s.cliente) : [],
+  const [abates, clientes, titulos, recebimentos, vendas] = await Promise.all([
+    listarAbates({ cliente: s.cliente }, fin), listarClientes(), fin ? listarTitulos(s.cliente) : [], fin ? listarRecebimentos(s.cliente) : [], fin ? listarVendas({ cliente: s.cliente }) : [],
   ]);
   const caixa = entradas(titulos, recebimentos);
   const soma = (l: { valor: number }[]) => l.reduce((n, x) => n + Number(x.valor), 0);
@@ -59,6 +59,17 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
   const saldo = resumoCliente(titulos, agora);
   const precoClientes = fin ? clientes.map((c) => ({ nome: c.nome, cor: cores.get(c.id)!, v: preco(atual.abates.filter((a) => a.cliente_id === c.id)) }))
     .filter((c) => c.v != null).sort((a, b) => b.v! - a.v!) : [];
+
+  // Bucho, couro e os demais itens vendidos à parte do abate.
+  const itens = nos(vendas, (v) => v.data, per).flatMap((v) => v.venda_itens.map((i) => ({ d: v.data, produto: i.produto, un: i.unidade, q: Number(i.quantidade), valor: Number(i.total) })));
+  const produtos = [...new Set(itens.map((i) => i.produto))].map((nome) => {
+    const l = itens.filter((i) => i.produto === nome);
+    const q = l.reduce((n, i) => n + i.q, 0);
+    return { nome, l, total: soma(l), rotulo: `${nome} (${numero(q, q % 1 ? 1 : 0)} ${l[0].un})` };
+  }).sort((a, b) => b.total - a.total);
+  const serieProduto = (l: typeof itens) => porFaixa(l, (i) => i.d, soma);
+  const demais = produtos.slice(6).flatMap((x) => x.l);
+  const coresProduto = produtos.map((_, i) => CORES[i] ?? CINZA);
 
   return (
     <>
@@ -96,6 +107,15 @@ export default async function Painel({ searchParams }: { searchParams: Promise<R
         <Grafico titulo={`${metrica.nome} por cliente`} rotulos={ranking("v").map((c) => c.nome)} cores={ranking("v").map((c) => c.cor)} series={[{ nome: metrica.nome, cor: CORES[0], v: ranking("v").map((c) => c.v) }]} formato={metrica.formato} exportar={exportar} tipos={["horizontal", "rosca", "tabela"]} />
         {fin && <Grafico titulo="Faturamento por cliente" rotulos={ranking("r").map((c) => c.nome)} cores={ranking("r").map((c) => c.cor)} series={[{ nome: "Faturamento", cor: CORES[0], v: ranking("r").map((c) => c.r) }]} formato="reais" exportar={exportar} tipos={["rosca", "horizontal", "tabela"]} />}
       </div>
+
+      {fin && <>
+        <h2 className="secao">Bucho, couro e outros itens</h2>
+        <div className="duas">
+          <Grafico titulo="Vendas por item" nota={`Total: ${reais(soma(itens))} · quantidade ao lado do nome`} rotulos={produtos.map((x) => x.rotulo)} cores={coresProduto} series={[{ nome: "Valor vendido", cor: CORES[0], v: produtos.map((x) => x.total) }]} formato="reais" exportar={exportar} tipos={["horizontal", "rosca", "tabela"]} />
+          <Grafico titulo="Itens: evolução" nota="Valor vendido no período" rotulos={faixas.map((f) => f.rotulo)} formato="reais" exportar={exportar} tipos={["empilhado", "linha", "tabela"]}
+            series={[...produtos.slice(0, 6).map((x, i) => ({ nome: x.nome, cor: CORES[i], v: serieProduto(x.l) })), ...(demais.length ? [{ nome: "Demais", cor: CINZA, v: serieProduto(demais) }] : [])]} />
+        </div>
+      </>}
     </>
   );
 }
