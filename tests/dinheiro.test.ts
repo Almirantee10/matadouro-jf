@@ -60,11 +60,14 @@ test("tabela de acerto confirma o mês pago quando o total bate", () => {
   expect(vendas.map((v) => v.quitado)).toEqual([true, true, false]);
 });
 
-test("contas por cliente e mês, desconto e juros", () => {
-  const titulos = [t({ pago: 100, falta: 0 }), t({ id: "2", pago: 20, falta: 80 }), t({ id: "3", data: "2026-12-05", vencimento: "2026-12-20", pago: 0 })];
-  const [nov, dez] = contas(titulos, "2026-12-01");
-  expect([nov.valor, nov.pago, nov.falta, nov.vencido, situacao(nov)]).toEqual([200, 120, 80, 80, "vencida"]);
-  expect([dez.falta, dez.vencido, situacao(dez)]).toEqual([100, 0, "avencer"]);
+test("uma conta por cliente, desconto e juros", () => {
+  const titulos = [t({ pago: 100, falta: 0 }), t({ id: "2", pago: 20, falta: 80 }), t({ id: "3", tipo: "venda", data: "2026-12-05", vencimento: "2026-12-20", pago: 0 })];
+  const lista = contas(titulos, "2026-12-01");
+  expect(lista).toHaveLength(1);
+  const [c] = lista;
+  expect([c.referencia, c.lancamento, c.valor, c.pago, c.falta, c.vencido, situacao(c)]).toEqual(["nov/2026, dez/2026", "2026-12-05", 200, 20, 180, 80, "vencida"]);
+  const [quitado] = contas([t({ pago: 100, falta: 0 })], "2026-12-01");
+  expect([quitado.referencia, situacao(quitado)]).toEqual(["Nada pendente", "recebida"]);
   expect(situacao({ falta: 10, vencido: 0, pago: 5 })).toBe("parcial");
   expect(situacao({ falta: 0, vencido: 0, pago: 5 })).toBe("recebida");
   expect(abate({ valor: 95, desconto: 10, juros_multa: 5 })).toBe(100);

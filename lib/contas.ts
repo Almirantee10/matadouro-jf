@@ -90,27 +90,30 @@ export const entradas = (titulos: Titulo[], recebimentos: Recebimento[]) => [
 ];
 
 export type Conta = {
-  chave: string; cliente_id: string; tipo: "abate" | "venda"; referencia: string; lancamento: string; vencimento: string;
+  chave: string; cliente_id: string; referencia: string; lancamento: string; vencimento: string;
   valor: number; pago: number; falta: number; vencido: number;
   itens: { data: string; vencimento: string; descricao: string; valor: number; pago: number; falta: number }[];
 };
 export type Situacao = "recebida" | "vencida" | "parcial" | "avencer";
 
-/** Uma conta por cliente, mês e tipo, incluindo as já recebidas. */
+/** Uma conta por cliente, somando abates e vendas. Original e recebido são do que está pendente. */
 export function contas(titulos: Titulo[], hoje: string): Conta[] {
   const grupos = new Map<string, Conta>();
   for (const t of titulos) {
-    const referencia = `${t.tipo === "abate" ? "Abates" : "Vendas"} de ${MESES[Number(t.data.slice(5, 7)) - 1].toLowerCase()}/${t.data.slice(0, 4)}`;
-    const chave = `${t.cliente_id}|${referencia}`;
-    const g = grupos.get(chave) ?? { chave, cliente_id: t.cliente_id, tipo: t.tipo, referencia, lancamento: t.data, vencimento: "", valor: 0, pago: 0, falta: 0, vencido: 0, itens: [] };
+    const g = grupos.get(t.cliente_id) ?? { chave: t.cliente_id, cliente_id: t.cliente_id, referencia: "", lancamento: "", vencimento: "", valor: 0, pago: 0, falta: 0, vencido: 0, itens: [] };
     g.itens.push({ data: t.data, vencimento: t.vencimento, descricao: t.descricao, valor: Number(t.valor), pago: Number(t.pago), falta: Number(t.falta) });
-    if (t.data < g.lancamento) g.lancamento = t.data;
-    grupos.set(chave, g);
+    if (t.data > g.lancamento) g.lancamento = t.data;
+    grupos.set(t.cliente_id, g);
   }
   for (const g of grupos.values()) {
+    // Em aberto primeiro, do mais novo para o mais antigo.
+    g.itens.sort((a, b) => Number(b.falta > 0) - Number(a.falta > 0) || b.data.localeCompare(a.data));
     const abertos = g.itens.filter((i) => i.falta > 0);
-    g.vencimento = (abertos.length ? abertos : g.itens).reduce((m, i) => (!m || i.vencimento < m ? i.vencimento : m), "");
-    g.valor = soma(g.itens, (i) => i.valor); g.pago = soma(g.itens, (i) => i.pago); g.falta = soma(g.itens, (i) => i.falta);
+    const base = abertos.length ? abertos : g.itens;
+    const meses = [...new Set(abertos.map((i) => i.data.slice(0, 7)))].sort();
+    g.referencia = meses.map((m) => `${MESES[Number(m.slice(5)) - 1].toLowerCase()}/${m.slice(0, 4)}`).join(", ") || "Nada pendente";
+    g.vencimento = base.reduce((m, i) => (!m || i.vencimento < m ? i.vencimento : m), "");
+    g.valor = soma(base, (i) => i.valor); g.pago = soma(base, (i) => i.pago); g.falta = soma(g.itens, (i) => i.falta);
     g.vencido = soma(abertos.filter((i) => i.vencimento < hoje), (i) => i.falta);
   }
   return [...grupos.values()];

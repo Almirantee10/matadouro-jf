@@ -31,7 +31,6 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
 }) {
   const [aba, setAba] = useState<Aba>(abaInicial && abaInicial in ABAS ? (abaInicial as Aba) : "todas");
   const [busca, setBusca] = useState("");
-  const [tipo, setTipo] = useState("");
   const [minimo, setMinimo] = useState("");
   const [venceDe, setVenceDe] = useState("");
   const [venceAte, setVenceAte] = useState("");
@@ -41,7 +40,7 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
   const [aberta, setAberta] = useState<string | null>(null);
   const [porFaixa, setPorFaixa] = useState<"dia" | "semana" | "mes">("semana");
-  useEffect(() => setPagina(1), [aba, busca, tipo, minimo, venceDe, venceAte, recorte]);
+  useEffect(() => setPagina(1), [aba, busca, minimo, venceDe, venceAte, recorte]);
 
   const soma = <T,>(l: T[], f: (x: T) => number) => Math.round(l.reduce((n, x) => n + f(x), 0) * 100) / 100;
   const nome = (c: Conta) => nomes[c.cliente_id] ?? "Cliente";
@@ -81,7 +80,7 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
   }, {})).filter(([, x]) => x.falta > 0).sort((a, b) => b[1].falta - a[1].falta).slice(0, 10);
 
   const termo = busca.trim().toLowerCase();
-  const lista = contas.filter((c) => NA_ABA[aba](c) && (!recorte || recorte.serve(c)) && (!tipo || c.tipo === tipo)
+  const lista = contas.filter((c) => NA_ABA[aba](c) && (!recorte || recorte.serve(c))
     && (!minimo || c.falta >= Number(minimo)) && (!venceDe || c.vencimento >= venceDe) && (!venceAte || c.vencimento <= venceAte)
     && (!termo || `${nome(c)} ${c.referencia}`.toLowerCase().includes(termo)))
     .sort((a, b) => {
@@ -140,7 +139,6 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
         <details className="avancados">
           <summary>Filtros avançados</summary>
           <div className="grade filtros">
-            <label>Origem<select value={tipo} onChange={(e) => setTipo(e.target.value)}><option value="">Abates e vendas</option><option value="abate">Abates</option><option value="venda">Vendas</option></select></label>
             <label>Saldo mínimo (R$)<input type="number" min="0" value={minimo} onChange={(e) => setMinimo(e.target.value)} /></label>
             <label>Vence de<input type="date" value={venceDe} onChange={(e) => setVenceDe(e.target.value)} /></label>
             <label>Vence até<input type="date" value={venceAte} onChange={(e) => setVenceAte(e.target.value)} /></label>
@@ -152,12 +150,12 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
           <table className="cartoes contas" data-pagina>
             <thead><tr>
               <th><input type="checkbox" aria-label="Selecionar a página" checked={naTela.length > 0 && naTela.every((c) => marcadas.has(c.chave))} onChange={(e) => setMarcadas((m) => { const n = new Set(m); naTela.forEach((c) => (e.target.checked ? n.add(c.chave) : n.delete(c.chave))); return n; })} /></th>
-              <Th por="cliente">Cliente</Th><Th por="referencia">Referência</Th><Th por="lancamento">Lançamento</Th><Th por="vencimento">Vencimento</Th><Th por="valor" num>Original</Th><Th por="pago" num>Recebido</Th><Th por="falta" num>Saldo</Th><th>Situação</th><th>Ações</th>
+              <Th por="cliente">Cliente</Th><Th por="referencia">Mês pendente</Th><Th por="lancamento">Último lançamento</Th><Th por="vencimento">Vencimento</Th><Th por="valor" num>Original</Th><Th por="pago" num>Recebido</Th><Th por="falta" num>Saldo</Th><th>Situação</th><th>Ações</th>
             </tr></thead>
             <tbody>{naTela.map((c) => (
               <tr key={c.chave} onClick={(e) => { if (!(e.target as HTMLElement).closest("input,button,a")) setAberta(c.chave); }}>
                 <td className="sel-cartao"><input type="checkbox" aria-label={`Selecionar ${nome(c)}, ${c.referencia}`} checked={marcadas.has(c.chave)} onChange={(e) => setMarcadas((m) => { const n = new Set(m); e.target.checked ? n.add(c.chave) : n.delete(c.chave); return n; })} /></td>
-                <td className="titulo-cartao">{nome(c)}</td><td data-rotulo="Referência">{c.referencia}</td><td data-rotulo="Lançamento">{data(c.lancamento)}</td><td data-rotulo="Vencimento">{data(c.vencimento)}</td>
+                <td className="titulo-cartao">{nome(c)}</td><td data-rotulo="Mês pendente">{c.referencia}</td><td data-rotulo="Último lançamento">{data(c.lancamento)}</td><td data-rotulo="Vencimento">{data(c.vencimento)}</td>
                 <td className="num" data-rotulo="Original">{reais(c.valor)}</td><td className="num" data-rotulo="Recebido">{reais(c.pago)}</td><td className="num" data-rotulo="Saldo"><b>{reais(c.falta)}</b></td>
                 <td data-rotulo="Situação"><span className={`etiqueta ${SITUACAO[situacao(c)][1]}`}>{SITUACAO[situacao(c)][0]}</span></td>
                 <td><button type="button" className="claro pequeno" onClick={() => setAberta(c.chave)}>{c.falta > 0 && podeReceber ? "Receber" : "Ver"}</button></td>
@@ -166,7 +164,7 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
           </table>
         </div>
         <table hidden data-relatorio={`Contas a receber: ${ABAS[aba]}${recorte ? `, ${recorte.rotulo}` : ""}${busca ? `, busca "${busca}"` : ""}`}>
-          <thead><tr><th>Cliente</th><th>Referência</th><th>Lançamento</th><th>Vencimento</th><th>Original</th><th>Recebido</th><th>Saldo</th><th>Situação</th></tr></thead>
+          <thead><tr><th>Cliente</th><th>Mês pendente</th><th>Último lançamento</th><th>Vencimento</th><th>Original</th><th>Recebido</th><th>Saldo</th><th>Situação</th></tr></thead>
           <tbody>{totalizar.map((c) => <tr key={c.chave}><td>{nome(c)}</td><td>{c.referencia}</td><td>{data(c.lancamento)}</td><td>{data(c.vencimento)}</td><td>{reais(c.valor)}</td><td>{reais(c.pago)}</td><td>{reais(c.falta)}</td><td>{SITUACAO[situacao(c)][0]}</td></tr>)}</tbody>
         </table>
         {lista.length === 0 && <p className="nota">Nenhuma conta neste filtro.</p>}
@@ -198,7 +196,7 @@ function Gaveta({ conta, nome, fechar, hoje, podeReceber, telefone, saldoCliente
     return () => { window.removeEventListener("keydown", tecla); document.body.style.overflow = ""; };
   });
   const fone = telefone.replace(/\D/g, "");
-  const texto = `Olá! Segue o resumo da sua conta no Matadouro JF: ${conta.referencia}, saldo de ${reais(conta.falta)}. Total em aberto: ${reais(saldoCliente)}.`;
+  const texto = `Olá! Segue o resumo da sua conta no Matadouro JF (${conta.referencia}): total em aberto de ${reais(conta.falta)}.`;
   return (
     <div className="fundo-gaveta" onClick={(e) => e.target === e.currentTarget && sair()}>
       <aside className="gaveta" role="dialog" aria-modal="true" aria-label={`${nome}, ${conta.referencia}`}>
