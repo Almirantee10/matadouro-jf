@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Formulario } from "@/components/Formulario";
 import { Moeda } from "@/components/Moeda";
 import { exigir } from "@/lib/auth";
-import { listarClientes, listarTitulos, type Abate } from "@/lib/dados";
+import { listarClientes, listarContas, listarTitulos, type Abate } from "@/lib/dados";
 import { data as dataBr, hoje, reais } from "@/lib/format";
 import { doLancamento } from "@/lib/lancamento";
 import { veFinanceiro } from "@/lib/permissoes";
@@ -14,8 +15,8 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const fin = veFinanceiro(p);
   const { id } = await params;
   const sb = await servidor();
-  const [{ data }, clientes] = await Promise.all([
-    sb.from("abates").select(`*, abate_valores(*)`).eq("id", id).is("excluido_em", null).maybeSingle(), listarClientes(),
+  const [{ data }, clientes, contas] = await Promise.all([
+    sb.from("abates").select(`*, abate_valores(*)`).eq("id", id).is("excluido_em", null).maybeSingle(), listarClientes(), fin ? listarContas() : [],
   ]);
   if (!data) notFound();
   const a = data as unknown as Abate;
@@ -29,6 +30,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const falta = total("falta"), pago = total("pago");
   const todosRecebidos = titulos.length > 0 && titulos.every((t) => t.quitado);
   const pelasBaixas = titulos.length > 0 && !titulos.some((t) => t.quitado) && falta <= 0 && pago > 0;
+  const parcial = !todosRecebidos && !titulos.some((t) => t.quitado) && pago > 0;
   const recebidoEm = titulos.find((t) => t.recebido_em)?.recebido_em;
   const br = (n: unknown) => (n == null ? "" : String(n).replace(".", ","));
   return (
@@ -58,10 +60,11 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           <div className="grade">
             <label>Data para recebimento<input type="date" name="vencimento" defaultValue={titulo?.vencimento ?? a.vencimento ?? ""} /></label>
             {!pelasBaixas && <label>Data que foi recebido<input type="date" name="recebido_em" defaultValue={v?.recebido_em ?? recebidoEm ?? (todosRecebidos ? "" : hoje())} /></label>}
-            <label>Conta de recebimento<input name="conta" defaultValue={v?.conta ?? ""} /></label>
+            <label>Conta de recebimento<select name="conta" defaultValue={v?.conta ?? ""}><option value="">—</option>{[...new Set([...contas.filter((c) => c.ativa).map((c) => c.nome), ...(v?.conta ? [v.conta] : [])])].map((c) => <option key={c}>{c}</option>)}</select></label>
           </div>
           {pelasBaixas
             ? <p className="nota">Este lançamento já foi quitado por um recebimento registrado em Contas a receber.</p>
+            : parcial ? <p className="nota">Já há {reais(pago)} recebido deste lançamento. Registre o restante em <Link href={`/clientes/${a.cliente_id}`}>Histórico do cliente</Link>, para não contar duas vezes.</p>
             : <label className="linha registrar"><input type="checkbox" name="recebido" defaultChecked={todosRecebidos} />Registrar pagamento (marcar como recebido)</label>}
           <input type="hidden" name="recebido_antes" value={todosRecebidos ? "1" : ""} />
           <input type="hidden" name="vencimento_antes" value={titulo?.vencimento ?? a.vencimento ?? ""} />

@@ -5,8 +5,9 @@ export const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/
 export const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 /** Aceita "1.234,5", "234,5" e "234.5". */
 export const lerNumero = (s: unknown) => {
-  const t = String(s ?? "").trim();
+  const t = String(s ?? "").replace(/R\$|\s/g, "");
   if (!t) return null;
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+  // Sem vírgula, "1.500" e "12.000.000" são milhares; "234.5" continua sendo decimal.
+  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, "") : t);
   return Number.isFinite(n) ? n : null;
 };

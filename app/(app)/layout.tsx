@@ -26,6 +26,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
     ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/receber", "Contas a receber", "receber"),
     ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/extrato", "Histórico do cliente", "extrato"),
     ...item(pode(p, "clientes", "ver"), "Cadastros", "/clientes", "Cadastro de clientes", "cadastro"),
+    ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Cadastros", "/contas", "Contas de recebimento", "contas"),
     ...item(admin, "Gerenciamento", "/usuarios", "Usuários", "usuarios"),
     ...item(admin, "Gerenciamento", "/importar", "Importar planilha", "importar"),
     ...item(admin, "Gerenciamento", "/historico", "Histórico", "historico"),

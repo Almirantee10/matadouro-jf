@@ -83,6 +83,13 @@ export async function listarVendas(f: { de?: string; ate?: string; cliente?: str
   }, "as vendas");
 }
 
+/** Contas de recebimento cadastradas. */
+export async function listarContas() {
+  const sb = await servidor();
+  const { data } = await sb.from("contas").select("id,nome,ativa").order("nome");
+  return (data ?? []) as { id: string; nome: string; ativa: boolean }[];
+}
+
 /** Nomes de todos os clientes, inclusive excluídos (contas antigas continuam aparecendo). */
 export async function nomesClientes() {
   const sb = await servidor();

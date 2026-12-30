@@ -41,14 +41,26 @@ export function emAberto(titulos: Titulo[]) {
   return [...grupos.values()].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 }
 
-export type Movimento = { data: string; texto: string; debito: number; credito: number; saldo: number };
+export type Movimento = { data: string; texto: string; debito: number; credito: number; saldo: number; titulos: Titulo[] };
+
+/** Reparte um pagamento entre os lançamentos escolhidos, na ordem, sem passar do que falta em cada um. */
+export function distribuir(titulos: { id: string; falta: number }[], valor: number) {
+  let resta = Math.round(valor * 100);
+  const partes: Record<string, number> = {};
+  for (const t of titulos) {
+    const c = Math.min(resta, Math.round(Number(t.falta) * 100));
+    if (c > 0) { partes[t.id] = c / 100; resta -= c; }
+  }
+  return partes;
+}
 
 /** Extrato: o que foi pago na hora aparece, mas não mexe no saldo. Saldo negativo é crédito. */
 export function extrato(titulos: Titulo[], recebimentos: Recebimento[]): Movimento[] {
   const linhas = new Map<string, Omit<Movimento, "saldo"> & { n: number }>();
   for (const t of titulos) {
     const k = `${t.data}|0|${t.tipo}|${t.quitado}|${t.tipo === "venda" ? t.id : ""}`;
-    const l = linhas.get(k) ?? { data: t.data, texto: "", debito: 0, credito: 0, n: 0 };
+    const l = linhas.get(k) ?? { data: t.data, texto: "", debito: 0, credito: 0, n: 0, titulos: [] };
+    l.titulos.push(t);
     l.n++;
     l.texto = (t.tipo === "venda" ? t.descricao : `${l.n} ${l.n === 1 ? "abate" : "abates"}`) + (t.quitado ? " (pago na hora)" : "");
     l.debito = soma([l.debito, t.valor], Number);
@@ -56,7 +68,7 @@ export function extrato(titulos: Titulo[], recebimentos: Recebimento[]): Movimen
     linhas.set(k, l);
   }
   for (const r of recebimentos) {
-    linhas.set(`${r.data}|1|${r.id}`, { data: r.data, texto: `${r.tipo === "adiantamento" ? "Adiantamento" : "Recebimento"}${r.conta ? ` em ${r.conta}` : ""}`, debito: 0, credito: soma([r], abate), n: 0 });
+    linhas.set(`${r.data}|1|${r.id}`, { data: r.data, texto: `${r.tipo === "adiantamento" ? "Adiantamento" : "Recebimento"}${r.conta ? ` em ${r.conta}` : ""}`, debito: 0, credito: soma([r], abate), n: 0, titulos: [] });
   }
   let saldo = 0;
   return [...linhas.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, { n: _n, ...l }]) => {

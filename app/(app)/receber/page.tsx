@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { CampoPeriodo, Filtros } from "@/components/Filtros";
 import { exigir } from "@/lib/auth";
 import { contas, entradas } from "@/lib/contas";
-import { listarRecebimentos, listarTitulos, nomesClientes } from "@/lib/dados";
+import { listarContas, listarRecebimentos, listarTitulos, nomesClientes } from "@/lib/dados";
 import { hoje } from "@/lib/format";
 import { pode, veFinanceiro } from "@/lib/permissoes";
 import { dentro, periodo } from "@/lib/periodo";
@@ -16,8 +16,8 @@ export default async function Receber({ searchParams }: { searchParams: Promise<
   const agora = hoje();
   const per = periodo(s, agora, "ano");
   const sb = await servidor();
-  const [titulos, recebimentos, nomes, { data: clientes }] = await Promise.all([
-    listarTitulos(s.cliente), listarRecebimentos(s.cliente), nomesClientes(), sb.from("clientes").select("id,telefone"),
+  const [titulos, recebimentos, nomes, { data: clientes }, cadastradas] = await Promise.all([
+    listarTitulos(s.cliente), listarRecebimentos(s.cliente), nomesClientes(), sb.from("clientes").select("id,telefone"), listarContas(),
   ]);
   const caixa = entradas(titulos, recebimentos);
 
@@ -34,7 +34,7 @@ export default async function Receber({ searchParams }: { searchParams: Promise<
         caixa={caixa} recebidoNoPeriodo={caixa.filter((c) => dentro(c.data, per)).reduce((n, c) => n + c.valor, 0)}
         recebimentos={recebimentos.map((r) => ({ ...r, valor: Number(r.valor) }))}
         telefones={Object.fromEntries((clientes ?? []).map((c) => [c.id, String(c.telefone ?? "")]))}
-        podeReceber={pode(p, "financeiro", "criar")} exportar={pode(p, "financeiro", "exportar")}
+        podeReceber={pode(p, "financeiro", "criar")} exportar={pode(p, "financeiro", "exportar")} contasCaixa={cadastradas.filter((c) => c.ativa).map((c) => c.nome)}
       />
     </>
   );

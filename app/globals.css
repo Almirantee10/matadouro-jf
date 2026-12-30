@@ -484,3 +484,13 @@ input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* Tabela grande começa na primeira folha e segue nas outras. */
 @media print { .cartao.rolagem, section.cartao:has(table) { break-inside: auto; } }
 @media print { .cartao.rolagem { display: block; border: 0; padding: 0; } }
+
+/* Extrato que abre por movimento e janela de recebimento. */
+button.abrir { min-height: 32px; padding: 2px 4px; border: 0; background: none; color: var(--verde); }
+button.abrir svg { transition: transform .15s; } button.abrir[aria-expanded=true] svg { transform: rotate(180deg); }
+.extrato tr.detalhe > td { background: #F8F1F2; padding: 8px; }
+.extrato tr.detalhe table { background: #fff; }
+dialog.janela { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 16px; border: 0; border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; }
+dialog.janela::backdrop { background: rgba(20, 8, 10, .45); }
+dialog.janela .topo { margin-bottom: 10px; flex-wrap: nowrap; }
+@media print { button.abrir { color: inherit; } button.abrir svg { display: none; } }

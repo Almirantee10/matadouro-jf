@@ -2,8 +2,8 @@
 import { revalidatePath } from "next/cache";
 import type { Estado } from "@/components/Formulario";
 import { exigir } from "@/lib/auth";
-import { abate, resumoCliente } from "@/lib/contas";
-import { listarTitulos } from "@/lib/dados";
+import { abate, distribuir, resumoCliente } from "@/lib/contas";
+import { listarContas, listarTitulos } from "@/lib/dados";
 import { hoje, lerNumero, reais } from "@/lib/format";
 import { veFinanceiro } from "@/lib/permissoes";
 import { servidor } from "@/lib/supabase";
@@ -20,9 +20,18 @@ export async function registrarRecebimento(cliente_id: string, f: FormData): Pro
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data > hoje()) return { erro: "A data do recebimento não pode ser no futuro." };
   if (desconto < 0 || juros_multa < 0 || abate({ valor, desconto, juros_multa }) <= 0) return { erro: "Confira desconto, juros e multa." };
   const sb = await servidor();
+  const conta = String(f.get("conta") ?? "").trim();
+  if (!(await listarContas()).some((c) => c.ativa && c.nome === conta)) return { erro: "Escolha a conta de entrada." };
+  const alvos = tipo === "recebimento" ? String(f.get("alvo") ?? "").split(",").filter(Boolean) : [];
+  let alvo: Record<string, number> | null = null;
   if (tipo === "recebimento") {
-    const saldo = resumoCliente(await listarTitulos(cliente_id), hoje()).falta;
-    if (abate({ valor, desconto, juros_multa }) > saldo + 0.005)
+    const titulos = await listarTitulos(cliente_id);
+    const saldo = resumoCliente(titulos, hoje()).falta;
+    if (alvos.length) {
+      const doMovimento = titulos.filter((t) => alvos.includes(t.id) && Number(t.falta) > 0).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+      if (!doMovimento.length) return { erro: "Este movimento já está quitado." };
+      alvo = distribuir(doMovimento, abate({ valor, desconto, juros_multa }));
+    } else if (abate({ valor, desconto, juros_multa }) > saldo + 0.005)
       return { erro: `O valor passa do saldo em aberto (${reais(saldo)}). Para guardar a sobra como crédito, registre-a como Adiantamento.` };
   }
   if (f.get("repetir") !== "on") {
@@ -30,7 +39,7 @@ export async function registrarRecebimento(cliente_id: string, f: FormData): Pro
     if (iguais?.length) return { erro: "Já existe um lançamento igual (mesmo cliente, data e valor). Se for outro pagamento, marque a opção abaixo.", repetido: true };
   }
   const texto = (c: string) => String(f.get(c) ?? "").trim() || null;
-  const { error } = await sb.from("recebimentos").insert({ cliente_id, data, valor, tipo, desconto, juros_multa, forma: texto("forma"), conta: texto("conta"), observacao: texto("observacao") });
+  const { error } = await sb.from("recebimentos").insert({ cliente_id, data, valor, tipo, desconto, juros_multa, forma: texto("forma"), conta, alvo, observacao: texto("observacao") });
   if (error) return { erro: "Não foi possível salvar. Tente novamente." };
   revalidatePath("/", "layout");
   return { ok: `Recebimento de ${reais(valor)} registrado.` };

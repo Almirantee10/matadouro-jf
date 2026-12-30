@@ -21,6 +21,9 @@ test("lê abas com e sem coluna vazia à esquerda", () => {
 test("lê números no formato brasileiro", () => {
   expect(lerNumero("1.234,5")).toBe(1234.5);
   expect(lerNumero("234.5")).toBe(234.5);
+  expect(lerNumero("R$ 1.500,50")).toBe(1500.5);
+  expect(lerNumero("1.500")).toBe(1500);
+  expect(lerNumero("0.500")).toBe(0.5);
   expect(lerNumero("")).toBeNull();
   expect(lerNumero("abc")).toBeNull();
 });

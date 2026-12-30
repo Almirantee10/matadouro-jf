@@ -24,10 +24,10 @@ const POR_PAGINA = 25;
 type Coluna = "cliente" | "referencia" | "lancamento" | "vencimento" | "valor" | "pago" | "falta";
 type Recorte = { rotulo: string; serve: (c: Conta) => boolean };
 
-export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoNoPeriodo, recebimentos, telefones, podeReceber, exportar }: {
+export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoNoPeriodo, recebimentos, telefones, podeReceber, exportar, contasCaixa }: {
   abaInicial?: string; hoje: string; nomes: Record<string, string>; contas: Conta[];
   base: { valor: number; pago: number; falta: number; vencimento: string }[]; caixa: { data: string; valor: number }[]; recebidoNoPeriodo: number;
-  recebimentos: Recebimento[]; telefones: Record<string, string>; podeReceber: boolean; exportar: boolean;
+  recebimentos: Recebimento[]; telefones: Record<string, string>; podeReceber: boolean; exportar: boolean; contasCaixa: string[];
 }) {
   const [aba, setAba] = useState<Aba>(abaInicial && abaInicial in ABAS ? (abaInicial as Aba) : "todas");
   const [busca, setBusca] = useState("");
@@ -186,13 +186,13 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
       {conta && <Gaveta key={conta.chave} conta={conta} nome={nome(conta)} fechar={() => setAberta(null)} hoje={hoje} podeReceber={podeReceber} telefone={telefones[conta.cliente_id] ?? ""}
         saldoCliente={soma(contas.filter((c) => c.cliente_id === conta.cliente_id), (c) => c.falta)}
         originalCliente={soma(contas.filter((c) => c.cliente_id === conta.cliente_id && c.falta > 0), (c) => c.valor)}
-        historico={recebimentos.filter((r) => r.cliente_id === conta.cliente_id)} />}
+        historico={recebimentos.filter((r) => r.cliente_id === conta.cliente_id)} contasCaixa={contasCaixa} />}
     </>
   );
 }
 
-function Gaveta({ conta, nome, fechar, hoje, podeReceber, telefone, saldoCliente, originalCliente, historico }: {
-  conta: Conta; nome: string; fechar: () => void; hoje: string; podeReceber: boolean; telefone: string; saldoCliente: number; originalCliente: number; historico: Recebimento[];
+function Gaveta({ conta, nome, fechar, hoje, podeReceber, telefone, saldoCliente, originalCliente, historico, contasCaixa }: {
+  contasCaixa: string[]; conta: Conta; nome: string; fechar: () => void; hoje: string; podeReceber: boolean; telefone: string; saldoCliente: number; originalCliente: number; historico: Recebimento[];
 }) {
   const [receber, setReceber] = useState(false);
   const [sujo, setSujo] = useState(false);
@@ -218,7 +218,7 @@ function Gaveta({ conta, nome, fechar, hoje, podeReceber, telefone, saldoCliente
           <Link className="botao claro" href={`/clientes/${conta.cliente_id}`}>Ficha e histórico</Link>
           {fone.length >= 10 && conta.falta > 0 && <a className="botao claro" target="_blank" rel="noreferrer" href={`https://wa.me/${fone.startsWith("55") ? fone : "55" + fone}?text=${encodeURIComponent(texto)}`}>Cobrar no WhatsApp</a>}
         </div>
-        {receber && <FormRecebimento cliente={conta.cliente_id} nome={nome} original={originalCliente} saldo={saldoCliente} sugerido={conta.falta} hoje={hoje} contas={historico.map((r) => r.conta).filter((c): c is string => !!c)} aoMexer={setSujo} aoSalvar={() => setReceber(false)} />}
+        {receber && <FormRecebimento cliente={conta.cliente_id} nome={nome} original={originalCliente} saldo={saldoCliente} sugerido={conta.falta} hoje={hoje} contas={contasCaixa} aoMexer={setSujo} aoSalvar={() => setReceber(false)} />}
         <h3>Lançamentos desta conta</h3>
         <div className="rolagem limitada"><table>
           <thead><tr><th>Data</th><th>Descrição</th><th className="num">Valor</th><th className="num">Saldo</th></tr></thead>

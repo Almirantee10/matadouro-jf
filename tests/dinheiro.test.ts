@@ -1,11 +1,16 @@
 import { expect, test } from "vitest";
-import { abate, atrasoDe, contas, emAberto, extrato, faixa, resumo, situacao, type Titulo } from "../lib/contas";
+import { abate, atrasoDe, contas, distribuir, emAberto, extrato, faixa, resumo, situacao, type Titulo } from "../lib/contas";
 import { precoCobrado } from "../lib/graficos";
 import { baldes, periodo, variacao } from "../lib/periodo";
 import { lerVendas } from "../lib/planilha-vendas";
 
 const d = (m: number, dia: number) => new Date(Date.UTC(2026, m - 1, dia));
 const t = (o: Partial<Titulo>): Titulo => ({ tipo: "abate", id: "1", cliente_id: "c", data: "2026-11-10", vencimento: "2026-11-25", descricao: "Abate", valor: 100, quitado: false, pago: 0, falta: 100, ...o });
+
+test("pagamento do movimento não passa do que falta em cada lançamento", () => {
+  expect(distribuir([{ id: "a", falta: 100.1 }, { id: "b", falta: 50 }], 120)).toEqual({ a: 100.1, b: 19.9 });
+  expect(distribuir([{ id: "a", falta: 30 }], 80)).toEqual({ a: 30 });
+});
 
 test("resumo, faixas e extrato", () => {
   const titulos = [t({ pago: 100, falta: 0 }), t({ id: "2", pago: 20, falta: 80 }), t({ id: "3", quitado: true, pago: 100, falta: 0 })];
