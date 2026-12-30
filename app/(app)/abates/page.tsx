@@ -1,4 +1,4 @@
-import { Download, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Download, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { CampoPeriodo, Filtros } from "@/components/Filtros";
 import { periodo } from "@/lib/periodo";
@@ -61,6 +61,7 @@ export default async function Abates({ searchParams }: { searchParams: Promise<R
                   <td className="acoes-cartao">{(pode(p, "abates", "editar") || pode(p, "abates", "excluir")) && <Mais>
                     {excluidos ? <Confirmar acao={restaurarAbate.bind(null, a.id)} texto={<><RotateCcw size={16} />Restaurar</>} pergunta="Restaurar este lançamento?" className="claro" /> : <>
                       {pode(p, "abates", "editar") && <Link href={`/abates/${a.id}`}><Pencil size={16} />Editar</Link>}
+                      {fin && pode(p, "abates", "editar") && !!falta.get(a.id) && <Link href={`/abates/${a.id}#pagamento`}><Check size={16} />Registrar pagamento</Link>}
                       {pode(p, "abates", "excluir") && <Confirmar acao={excluirAbate.bind(null, a.id)} texto={<><Trash2 size={16} />Excluir</>} pergunta="Excluir este lançamento? Ele poderá ser restaurado." className="perigo" />}
                     </>}
                   </Mais>}</td>

@@ -16,10 +16,11 @@ type Preco = { unidade: string; preco: string };
 const PRODUTOS = ["Buchada", "Carne de dentro", "Sangria", "Limpeza", "Porco", "Banha", "Couro"];
 const extraVazio = (): ItemVenda => ({ produto: "", quantidade: "", unidade: "kg", preco: "" });
 
-export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean }[]; fin: boolean; hoje: string; criaCliente: boolean; vende: boolean }) {
+export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean; prazo_dias?: number }[]; fin: boolean; hoje: string; criaCliente: boolean; vende: boolean }) {
   const rota = useRouter();
   const [dia, setDia] = useState(hoje);
   const [cliente, setCliente] = useState("");
+  const [recebeEm, setRecebeEm] = useState("");
   const [preco, setPreco] = useState<Preco>({ unidade: "arroba", preco: "" });
   const [itens, setItens] = useState<Item[]>([vazio()]);
   const [extras, setExtras] = useState<ItemVenda[]>([]);
@@ -36,6 +37,9 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
   const animais = itens.reduce((n, i, j) => n + (pesos[j] ? (i.parte === "banda" ? 0.5 : 1) : 0), 0);
   // A casa de carne da Agro JF é sempre cobrada por arroba.
   const soAgro = !!clientes.find((c) => c.id === cliente)?.usa_preco_agro;
+  // Sem data escolhida, vale o prazo do cliente.
+  const prazo = clientes.find((c) => c.id === cliente)?.prazo_dias ?? 0;
+  const vencimento = recebeEm || (dia ? new Date(Date.parse(dia) + prazo * 86400000).toISOString().slice(0, 10) : "");
   const unit = lerNumero(preco.preco) || 0;
   const unidade = soAgro ? "arroba" : preco.unidade;
   const total = unidade === "arroba" ? (kg / 15) * unit : unidade === "quilo" ? kg * unit : pesos.filter(Boolean).length * unit;
@@ -55,10 +59,10 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
     setTimeout(() => document.getElementById("resumo")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   };
   const salvar = (outro: boolean) => iniciar(async () => {
-    const r = await salvarLote({ data: dia, cliente, ...preco, itens, extras }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
+    const r = await salvarLote({ data: dia, cliente, ...preco, itens, extras, vencimento }).catch(() => ({ erro: "Não foi possível salvar. Tente novamente." }) as Estado);
     setEstado(r);
     if (!r.ok) return;
-    setItens([vazio()]); setExtras([]); setRevisando(false); avisar(r.ok);
+    setItens([vazio()]); setExtras([]); setRecebeEm(""); setRevisando(false); avisar(r.ok);
     if (!outro) rota.push("/abates");
   });
 
@@ -68,7 +72,7 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
         <legend>Identificação</legend>
         <div className="grade">
           <label>Data do abate<input type="date" value={dia} max={hoje} onChange={(e) => { setDia(e.target.value); setRevisando(false); }} required /></label>
-          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRevisando(false); setPreco((p) => ({ ...p, preco: "" })); }} />
+          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRecebeEm(""); setRevisando(false); setPreco((p) => ({ ...p, preco: "" })); }} />
         </div>
       </fieldset>
       {fin && <fieldset>
@@ -78,6 +82,7 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
             <option value="arroba">Arroba</option><option value="quilo">Quilo</option><option value="animal">Animal</option>
           </select></label>}
           <label>Preço (R$)<Moeda value={preco.preco} onChange={(e) => { setPreco({ ...preco, preco: e.target.value }); setRevisando(false); }} /></label>
+          <label>Data para recebimento<input type="date" value={vencimento} min={dia} required onChange={(e) => { setRecebeEm(e.target.value); setRevisando(false); }} /></label>
         </div>
       </fieldset>}
       <fieldset>
@@ -133,6 +138,7 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
           <dl className="resumo-baixa">
             <div><dt>Cliente</dt><dd>{clientes.find((c) => c.id === cliente)?.nome ?? "Cliente novo"}</dd></div>
             <div><dt>Data</dt><dd>{data(dia)}</dd></div>
+            {fin && <div><dt>Receber em</dt><dd>{data(vencimento)}</dd></div>}
             <div><dt>Animais</dt><dd>{qtd}</dd></div>
             <div><dt>Peso total</dt><dd>{numero(kg, 1)} kg · {numero(kg / 15, 2)} @</dd></div>
             <div><dt>Peso médio</dt><dd>{animais ? `${numero(kg / animais, 1)} kg` : "—"}</dd></div>

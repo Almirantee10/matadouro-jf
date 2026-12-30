@@ -460,3 +460,8 @@ button:active:not(:disabled), .botao:active, .menu a:active, .folhas a:active { 
   .aviso-area { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); }
 }
 .numeros.um { grid-template-columns: 1fr; }
+/* No iPad e no iPhone o campo de data não respeita a largura da coluna. */
+input[type=date] { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; max-width: 100%; text-align: left; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.registrar { font-size: .95rem; font-weight: 600; color: var(--texto); }
+#pagamento { scroll-margin-top: 90px; }

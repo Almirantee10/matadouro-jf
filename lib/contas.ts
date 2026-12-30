@@ -2,7 +2,7 @@ import { MESES } from "./format";
 
 export type Titulo = {
   tipo: "abate" | "venda"; id: string; cliente_id: string; data: string; vencimento: string;
-  descricao: string; valor: number; quitado: boolean; pago: number; falta: number;
+  descricao: string; valor: number; quitado: boolean; pago: number; falta: number; recebido_em?: string | null;
 };
 export type Recebimento = { id: string; cliente_id: string; data: string; valor: number; tipo: string; conta: string | null; observacao: string | null; forma?: string | null; desconto?: number; juros_multa?: number };
 
@@ -74,7 +74,7 @@ export const resumoCliente = (titulos: Titulo[], hoje: string) => ({
 /** Dinheiro que entrou: recebimentos registrados e o que foi pago na hora. */
 export const entradas = (titulos: Titulo[], recebimentos: Recebimento[]) => [
   ...recebimentos.map((r) => ({ data: r.data, valor: Number(r.valor) })),
-  ...titulos.filter((t) => t.quitado).map((t) => ({ data: t.data, valor: Number(t.valor) })),
+  ...titulos.filter((t) => t.quitado).map((t) => ({ data: t.recebido_em ?? t.data, valor: Number(t.valor) })),
 ];
 
 export type Conta = {
