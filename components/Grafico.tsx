@@ -4,9 +4,9 @@ import { celulaCsv } from "@/lib/csv";
 import { numero, reais } from "@/lib/format";
 import { CORES, type Serie } from "@/lib/graficos";
 
-export type Tipo = "area" | "empilhado" | "barras" | "linha" | "horizontal" | "rosca" | "calor" | "tabela";
+export type Tipo = "area" | "empilhado" | "barras" | "linha" | "horizontal" | "rosca" | "pizza" | "calor" | "tabela";
 export type Formato = "reais" | "numero" | "kg" | "arroba" | "un";
-const NOMES: Record<Tipo, string> = { area: "Área", empilhado: "Empilhadas", barras: "Barras", linha: "Linha", horizontal: "Deitadas", rosca: "Rosca", calor: "Mapa de calor", tabela: "Tabela" };
+const NOMES: Record<Tipo, string> = { area: "Área", empilhado: "Empilhadas", barras: "Barras", linha: "Linha", horizontal: "Deitadas", rosca: "Rosca", pizza: "Pizza", calor: "Mapa de calor", tabela: "Tabela" };
 
 export function formatar(v: number | null | undefined, f: Formato) {
   if (v == null) return "—";
@@ -101,18 +101,20 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
         </div>
       ))}</div>
     );
-  else if (tipo === "rosca") {
+  else if (tipo === "rosca" || tipo === "pizza") {
     const fatias = series.length === 1 ? rotulos.map((n, i) => ({ n, v: series[0].v[i] ?? 0, cor: cores?.[i] ?? CORES[i % CORES.length] }))
       : series.map((s) => ({ n: s.nome, v: soma(s.v), cor: s.cor }));
     const total = soma(fatias.map((f) => f.v));
     let ja = 0;
+    // Pizza é a rosca com o traço até o centro: metade do raio, traço da largura do raio.
+    const e = tipo === "pizza" ? 0.5 : 1, vao = tipo === "pizza" ? 0 : 0.6;
     corpo = (
       <div className="rosca">
         <svg viewBox="0 0 42 42" role="img" aria-label={titulo}>
           {fatias.filter((f) => f.v > 0).map((f) => {
             const parte = (f.v / total) * 100, inicio = ja;
             ja += parte;
-            return <circle key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => { setPonto(fatias.indexOf(f)); aoTocar?.(fatias.indexOf(f)); }} r="15.9155" cx="21" cy="21" fill="none" stroke={f.cor} strokeWidth="6" strokeDasharray={`${Math.max(0, parte - 0.6)} ${100 - Math.max(0, parte - 0.6)}`} strokeDashoffset={25 - inicio}><title>{`${f.n}: ${formatar(f.v, formato)}`}</title></circle>;
+            return <circle key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => { setPonto(fatias.indexOf(f)); aoTocar?.(fatias.indexOf(f)); }} r={15.9155 * e} cx="21" cy="21" fill="none" stroke={f.cor} strokeWidth={tipo === "pizza" ? 15.9155 : 6} strokeDasharray={`${Math.max(0, parte - vao) * e} ${(100 - Math.max(0, parte - vao)) * e}`} strokeDashoffset={(25 - inicio) * e}><title>{`${f.n}: ${formatar(f.v, formato)}`}</title></circle>;
           })}
         </svg>
         <ul>{fatias.filter((f) => f.v > 0).map((f) => <li key={f.n} className={ponto === fatias.indexOf(f) ? "ativa" : undefined} onClick={() => { setPonto(fatias.indexOf(f)); aoTocar?.(fatias.indexOf(f)); }}><i style={{ background: f.cor }} />{f.n}<b>{formatar(f.v, formato)}</b><span>{numero((f.v / total) * 100, 1)}%</span></li>)}</ul>
@@ -179,7 +181,7 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
           }}>{cheio ? "✕ Fechar" : "⤢ Ampliar"}</button>}
         </div>
       </div>
-      {todas.length > 1 && !["tabela", "rosca", "calor"].includes(tipo) && (
+      {todas.length > 1 && !["tabela", "rosca", "pizza", "calor"].includes(tipo) && (
         <ul className="legenda">{todas.map((s) => (
           <li key={s.nome}><button type="button" aria-pressed={!ocultas.includes(s.nome)} onClick={() => setOcultas(ocultas.includes(s.nome) ? ocultas.filter((n) => n !== s.nome) : [...ocultas, s.nome])}><i style={{ background: s.cor }} />{s.nome}</button></li>
         ))}</ul>

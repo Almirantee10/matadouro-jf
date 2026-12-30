@@ -459,3 +459,4 @@ button:active:not(:disabled), .botao:active, .menu a:active, .folhas a:active { 
   .casca main { padding-bottom: 84px; }
   .aviso-area { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); }
 }
+.numeros.um { grid-template-columns: 1fr; }

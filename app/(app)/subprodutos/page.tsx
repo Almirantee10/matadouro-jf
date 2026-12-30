@@ -21,9 +21,12 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
   const grafico = (titulo: string, nota: string, l: typeof itens, f: (l: typeof itens) => number, formato: "kg" | "reais" | "numero") =>
     <Grafico titulo={titulo} nota={nota} rotulos={rotulos} series={[{ nome: titulo, cor: CORES[0], v: porFaixa(l, (i) => i.d, f) }]} formato={formato} exportar={exportar} tipos={["barras", "tabela"]} />;
 
+  const partes = [["Buchada", soma(de("Buchada"))], ["Carne de dentro", soma(de("Carne de dentro"))], ["Porco, banha e outros", soma(outros)], ["Couros", soma(couros)], ["Sangria", soma(de("Sangria"))]] as const;
+
   return (
     <>
       <Cabecalho titulo="Subprodutos" resumo={`Receita além da carne, ${texto}`} per={per} clientes={clientes} cliente={s.cliente} />
+      <div className="numeros um"><Cartao nome="Total dos subprodutos" valor={reais(soma(itens))} nota="soma de tudo no período" /></div>
       <div className="numeros cinco">
         <Cartao nome="Buchada" valor={reais(soma(de("Buchada")))} nota={`${numero(quanto(de("Buchada")))} kg`} />
         <Cartao nome="Carne de dentro" valor={reais(soma(de("Carne de dentro")))} nota={`${numero(quanto(de("Carne de dentro")))} kg`} />
@@ -45,6 +48,8 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
           </table></div>
         </section>
       </div>
+      <Grafico titulo="Participação no total" nota={`Quanto cada um representa de ${reais(soma(itens))}`} rotulos={partes.map((x) => x[0])} cores={partes.map((_, i) => CORES[i])}
+        series={[{ nome: "Vendas", cor: CORES[0], v: partes.map((x) => x[1]) }]} formato="reais" exportar={exportar} tipos={["pizza", "rosca", "horizontal", "tabela"]} />
     </>
   );
 }
