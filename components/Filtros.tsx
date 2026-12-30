@@ -25,18 +25,20 @@ export function Filtros({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function CampoPeriodo({ preset, de, ate, comTudo }: { preset: Preset; de?: string; ate?: string; comTudo?: boolean }) {
+export function CampoPeriodo({ preset, de, ate, comTudo, anos, disponiveis }: { preset: Preset; de?: string; ate?: string; comTudo?: boolean; anos?: string[]; disponiveis?: string[] }) {
   const [p, setP] = useState<Preset>(preset);
   return (
     <>
       <label>Período<select name="periodo" value={p} onChange={(e) => setP(e.target.value as Preset)}>
-        {comTudo && <option value="tudo">Todo o histórico</option>}
+        {(comTudo || disponiveis) && <option value="tudo">Todos os anos</option>}
+        {disponiveis && <option value="anos">Escolher anos</option>}
         {Object.entries(PERIODOS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
       </select></label>
       {p === "personalizado" && <>
         <label>De<input type="date" name="de" defaultValue={de} /></label>
         <label>Até<input type="date" name="ate" defaultValue={ate} /></label>
       </>}
+      {p === "anos" && <fieldset className="anos"><legend>Anos para comparar</legend>{disponiveis?.map((a) => <label className="linha" key={a}><input type="checkbox" name="anos" value={a} defaultChecked={anos ? anos.includes(a) : true} />{a}</label>)}</fieldset>}
     </>
   );
 }

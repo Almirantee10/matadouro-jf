@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, Download, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Grafico } from "@/components/Grafico";
@@ -96,15 +96,6 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
   const totalizar = selecionadas.length ? selecionadas : lista;
   const conta = contas.find((c) => c.chave === aberta);
 
-  async function baixar() {
-    const { baixarExcel } = await import("@/lib/excel");
-    await baixarExcel("contas-a-receber", {
-      titulo: "Contas a receber",
-      colunas: ["Cliente", "Referência", "Lançamento", "Vencimento", "Valor original", "Recebido", "Saldo", "Situação"],
-      formatos: ["texto", "texto", "data", "data", "reais", "reais", "reais", "texto"],
-      linhas: totalizar.map((c) => [nome(c), c.referencia, c.lancamento, c.vencimento, c.valor, c.pago, c.falta, SITUACAO[situacao(c)][0]]),
-    });
-  }
   const Th = ({ por, children, num }: { por: Coluna; children: React.ReactNode; num?: boolean }) => (
     <th className={num ? "num" : undefined} aria-sort={ordem.por === por ? (ordem.desc ? "descending" : "ascending") : "none"}>
       <button type="button" className="ordenar" onClick={() => setOrdem({ por, desc: ordem.por === por && !ordem.desc })}>{children}{ordem.por === por && (ordem.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}</button>
@@ -145,7 +136,6 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
         </div>
         <div className="topo">
           <label className="busca"><Search size={16} aria-hidden /><input aria-label="Pesquisar" placeholder="Pesquisar cliente ou referência" value={busca} onChange={(e) => setBusca(e.target.value)} /></label>
-          {exportar && <button type="button" className="claro" onClick={baixar}><Download size={16} />{selecionadas.length ? "Exportar selecionadas" : "Exportar para Excel"}</button>}
         </div>
         <details className="avancados">
           <summary>Filtros avançados</summary>
@@ -159,7 +149,7 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
         {recorte && <div><button type="button" className="claro pequeno" onClick={() => setRecorte(null)}>Mostrando: {recorte.rotulo} <X size={14} /></button></div>}
         <p className="totais"><b>{totalizar.length}</b> {selecionadas.length ? "selecionadas" : "contas"} · original {reais(soma(totalizar, (c) => c.valor))} · recebido {reais(soma(totalizar, (c) => c.pago))} · <b>saldo {reais(soma(totalizar, (c) => c.falta))}</b></p>
         <div className="rolagem">
-          <table className="cartoes contas">
+          <table className="cartoes contas" data-pagina>
             <thead><tr>
               <th><input type="checkbox" aria-label="Selecionar a página" checked={naTela.length > 0 && naTela.every((c) => marcadas.has(c.chave))} onChange={(e) => setMarcadas((m) => { const n = new Set(m); naTela.forEach((c) => (e.target.checked ? n.add(c.chave) : n.delete(c.chave))); return n; })} /></th>
               <Th por="cliente">Cliente</Th><Th por="referencia">Referência</Th><Th por="lancamento">Lançamento</Th><Th por="vencimento">Vencimento</Th><Th por="valor" num>Original</Th><Th por="pago" num>Recebido</Th><Th por="falta" num>Saldo</Th><th>Situação</th><th>Ações</th>
@@ -175,6 +165,10 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
             ))}</tbody>
           </table>
         </div>
+        <table hidden data-relatorio={`Contas a receber: ${ABAS[aba]}${recorte ? `, ${recorte.rotulo}` : ""}${busca ? `, busca "${busca}"` : ""}`}>
+          <thead><tr><th>Cliente</th><th>Referência</th><th>Lançamento</th><th>Vencimento</th><th>Original</th><th>Recebido</th><th>Saldo</th><th>Situação</th></tr></thead>
+          <tbody>{totalizar.map((c) => <tr key={c.chave}><td>{nome(c)}</td><td>{c.referencia}</td><td>{data(c.lancamento)}</td><td>{data(c.vencimento)}</td><td>{reais(c.valor)}</td><td>{reais(c.pago)}</td><td>{reais(c.falta)}</td><td>{SITUACAO[situacao(c)][0]}</td></tr>)}</tbody>
+        </table>
         {lista.length === 0 && <p className="nota">Nenhuma conta neste filtro.</p>}
         {paginas > 1 && <div className="acoes">
           <button type="button" className="claro pequeno" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>Anterior</button>

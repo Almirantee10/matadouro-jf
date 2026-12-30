@@ -168,6 +168,8 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
 
   return (
     <section className={["cartao", largo && "largo", cheio && "cheio"].filter(Boolean).join(" ")} {...(cheio ? { role: "dialog", "aria-modal": true, "aria-label": titulo } : {})}>
+      {temDados && tipo !== "tabela" && <table hidden data-grafico={titulo}><thead><tr><th> </th>{series.map((x) => <th key={x.nome}>{x.nome}</th>)}</tr></thead>
+        <tbody>{rotulos.map((r, i) => <tr key={r + i}><td>{r}</td>{series.map((x) => <td key={x.nome}>{formatar(x.v[i], formato)}</td>)}</tr>)}</tbody></table>}
       <div className="topo">
         <div><h2>{titulo}</h2>{nota && <p className="nota">{nota}</p>}</div>
         <div className="acoes sem-impressao">

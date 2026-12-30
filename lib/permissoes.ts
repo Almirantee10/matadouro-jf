@@ -11,6 +11,7 @@ export type Modulo = (typeof MODULOS)[number]["id"];
 export type Acao = (typeof ACOES)[number];
 export type Permissoes = Partial<Record<Modulo, Partial<Record<Acao, boolean>>>>;
 export type Perfil = {
+  whatsapp?: string | null;
   id: string; username: string; nome: string; cargo: string | null;
   nivel: "administrador" | "editor" | "visualizador";
   ativo: boolean; trocar_senha: boolean; ve_financeiro: boolean;

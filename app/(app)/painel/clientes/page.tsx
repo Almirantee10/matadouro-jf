@@ -1,4 +1,5 @@
 import { Cabecalho } from "@/components/Cabecalho";
+import { Comparativo } from "@/components/Comparativo";
 import { GraficosCliente, type Visao } from "@/components/GraficosCliente";
 import { numero, reais } from "@/lib/format";
 import { kg, painel, preco, qtd, valorDe, type Busca } from "@/lib/painel";
@@ -11,6 +12,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   return (
     <>
       <Cabecalho titulo="Clientes" resumo={`Volume, peso e preço de cada comprador, ${texto}`} per={per} clientes={clientes} cliente={s.cliente} />
+      {per.anos && <Comparativo titulo={fin ? "Faturamento: comparação entre anos" : "Animais: comparação entre anos"} anos={per.anos} itens={compradores.flatMap((c) => c.l)} data={(a) => a.data} medida={fin ? valorDe : animais} formato={fin ? "reais" : "numero"} />}
       <div className="por-cliente">{compradores.map((c) => {
         const serie = (f: (l: typeof c.l) => number | null) => porFaixa(c.l, (a) => a.data, f as (l: typeof c.l) => number) as (number | null)[];
         const visoes: Visao[] = [

@@ -494,3 +494,17 @@ dialog.janela { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh -
 dialog.janela::backdrop { background: rgba(20, 8, 10, .45); }
 dialog.janela .topo { margin-bottom: 10px; flex-wrap: nowrap; }
 @media print { button.abrir { color: inherit; } button.abrir svg { display: none; } }
+/* Nas listas com páginas, a impressão leva o filtro inteiro e deixa os gráficos de fora. */
+@media print { main:has(table[data-relatorio]) :is(.duas, .pilha-grafico, section:has(table[data-grafico])) { display: none !important; } }
+@media print { table[data-pagina] { display: none !important; } table[data-relatorio] { display: table !important; width: 100%; font-size: .75rem; } }
+.relatorio { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 10px; }
+@media (max-width: 500px) { .relatorio { display: grid; grid-template-columns: 1fr 1fr; } .relatorio .trocar { grid-column: 1 / -1; } }
+/* No tablet e no celular o extrato cabe no cartão: texto e botão quebram em duas linhas. */
+@media (max-width: 1000px) {
+  .extrato th, .extrato > tbody > tr > td { padding-left: 4px; padding-right: 4px; font-size: .82rem; }
+  .extrato > tbody > tr > td > button.claro { white-space: normal; max-width: 108px; line-height: 1.2; padding: 4px 6px; }
+  .extrato > tbody > tr > td > button.claro svg { display: none; }
+}
+
+fieldset.anos { display: flex; flex-wrap: wrap; gap: 4px 14px; border: 1px solid var(--linha); border-radius: 8px; padding: 4px 10px; margin: 0; }
+fieldset.anos legend { font-size: .78rem; padding: 0 4px; }

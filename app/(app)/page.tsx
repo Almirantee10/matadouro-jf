@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
+import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
 import { exigir } from "@/lib/auth";
 import { numero, reais } from "@/lib/format";
@@ -24,6 +25,11 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
         <Cartao nome="Peso médio" valor={n ? `${numero(peso / n, 1)} kg` : "—"} nota="carcaça por animal" />
         {fin && <Cartao nome="Preço médio da @" valor={medio == null ? "—" : reais(medio)} nota={s.cliente ? "do cliente escolhido" : "todos os clientes"} />}
       </div>
+
+      {per.anos && <>
+        {fin && <Comparativo titulo="Faturamento: comparação entre anos" anos={per.anos} itens={abates} data={(a) => a.data} medida={valorDe} formato="reais" exportar={exportar} />}
+        <Comparativo titulo="Animais abatidos: comparação entre anos" anos={per.anos} itens={abates} data={(a) => a.data} medida={animais} exportar={exportar} />
+      </>}
 
       <div className={fin ? "lado-a-lado" : undefined}>
         <Grafico titulo={fin ? "Faturamento por mês" : "Animais por mês"} nota={fin ? "Venda de gado, por cliente" : "Por cliente"} rotulos={faixas.map((b) => b.rotulo)} formato={fin ? "reais" : "numero"} exportar={exportar} tipos={["empilhado", "linha", "tabela"]}

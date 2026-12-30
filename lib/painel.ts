@@ -4,7 +4,7 @@ import { exigir } from "@/lib/auth";
 import { listarAbates, listarClientes, type Abate } from "@/lib/dados";
 import { data, hoje, MESES, numero } from "@/lib/format";
 import { paleta, precoCobrado } from "@/lib/graficos";
-import { baldes, dentro, periodo, type Preset } from "@/lib/periodo";
+import { baldes, comAnos, dentro, periodo, type Preset } from "@/lib/periodo";
 import { paginaInicial, pode, veFinanceiro } from "@/lib/permissoes";
 import { animais } from "@/lib/planilha";
 
@@ -20,8 +20,8 @@ export async function painel(busca: Promise<Busca>, padrao: Preset = "ano", soFi
   const fin = veFinanceiro(p);
   if (!pode(p, "painel", "ver") || (soFinanceiro && !fin)) redirect(paginaInicial(p));
   const s = await busca;
-  const per = periodo(s, hoje(), padrao);
   const [todos, clientes] = await Promise.all([listarAbates({}, fin), listarClientes()]);
+  const per = comAnos(periodo(s, hoje(), padrao), todos.map((a) => a.data), hoje());
   // Cor fixa por cliente, na ordem de quem mais comprou em todo o histórico.
   const total = new Map(clientes.map((c) => [c.id, kg(todos.filter((a) => a.cliente_id === c.id))]));
   const cores = paleta([...clientes].sort((a, b) => total.get(b.id)! - total.get(a.id)!).map((c) => c.id));
@@ -33,6 +33,6 @@ export async function painel(busca: Promise<Busca>, padrao: Preset = "ano", soFi
     return { id: c.id, nome: c.nome, cor: cores.get(c.id)!, agro: c.usa_preco_agro, l, valor: valorDe(l), animais: animais(l), peso: kg(l), preco: fin ? preco(l) : null };
   }).filter((c) => c.l.length).sort((a, b) => b.valor - a.valor || b.animais - a.animais);
   const [ano, fimAno] = [per.de.slice(0, 4), per.ate.slice(0, 4)];
-  const texto = ano === fimAno && per.preset === "ano" ? `Jan a ${MESES[Number(per.ate.slice(5, 7)) - 1]} ${ano}` : `${data(per.de)} a ${data(per.ate)}`;
+  const texto = per.preset === "tudo" || per.preset === "anos" ? (per.anos!.length > 1 ? `anos ${per.anos!.join(", ")}` : `ano ${per.anos![0]}`) : ano === fimAno && per.preset === "ano" ? `Jan a ${MESES[Number(per.ate.slice(5, 7)) - 1]} ${ano}` : `${data(per.de)} a ${data(per.ate)}`;
   return { p, fin, s, per, todos, abates, clientes, cores, faixas, porFaixa, compradores, texto, exportar: pode(p, "painel", "exportar") };
 }

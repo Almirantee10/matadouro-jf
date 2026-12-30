@@ -1,4 +1,5 @@
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
+import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
 import { listarVendas } from "@/lib/dados";
 import { data, numero, reais } from "@/lib/format";
@@ -34,6 +35,7 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
         <Cartao nome="Couros" valor={reais(soma(couros))} nota={`${numero(quanto(couros))} peças em ${couros.length} cargas`} />
         <Cartao nome="Sangria" valor={reais(soma(de("Sangria")))} nota="serviço no período" />
       </div>
+      {per.anos && <Comparativo titulo="Subprodutos: comparação entre anos" anos={per.anos} itens={itens} data={(i) => i.d} medida={soma} formato="reais" exportar={exportar} />}
       <div className="duas">
         {grafico("Buchada", "Quilos por mês", de("Buchada"), quanto, "kg")}
         {grafico("Carne de dentro", "Quilos por mês", de("Carne de dentro"), quanto, "kg")}

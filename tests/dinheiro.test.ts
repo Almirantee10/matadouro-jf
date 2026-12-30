@@ -1,3 +1,4 @@
+import { comAnos, dentro } from "../lib/periodo";
 import { expect, test } from "vitest";
 import { abate, atrasoDe, contas, distribuir, emAberto, extrato, faixa, resumo, situacao, type Titulo } from "../lib/contas";
 import { precoCobrado } from "../lib/graficos";
@@ -10,6 +11,12 @@ const t = (o: Partial<Titulo>): Titulo => ({ tipo: "abate", id: "1", cliente_id:
 test("pagamento do movimento não passa do que falta em cada lançamento", () => {
   expect(distribuir([{ id: "a", falta: 100.1 }, { id: "b", falta: 50 }], 120)).toEqual({ a: 100.1, b: 19.9 });
   expect(distribuir([{ id: "a", falta: 30 }], 80)).toEqual({ a: 30 });
+});
+
+test("escolher anos compara só os anos marcados", () => {
+  const p = comAnos(periodo({ periodo: "anos", anos: "2027" }, "2027-03-10", "ano"), ["2026-05-01", "2027-01-02"], "2027-03-10");
+  expect([p.de, p.ate, p.anos, p.disponiveis]).toEqual(["2027-01-01", "2027-03-10", ["2027"], ["2026", "2027"]]);
+  expect([dentro("2026-05-01", p), dentro("2027-01-02", p)]).toEqual([false, true]);
 });
 
 test("resumo, faixas e extrato", () => {

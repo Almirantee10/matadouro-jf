@@ -1,8 +1,9 @@
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
+import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
 import { numero, reais } from "@/lib/format";
 import { agrupar, CINZA, CORES, DIAS, diaSemana } from "@/lib/graficos";
-import { painel, qtd, type Busca } from "@/lib/painel";
+import { kg, painel, qtd, type Busca } from "@/lib/painel";
 import { animais } from "@/lib/planilha";
 
 const PESOS = ["até 175", "175", "200", "225", "250", "275", "300", "325+"];
@@ -29,6 +30,10 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
         <Cartao nome="Vendas em banda" valor={numero(abates.length - inteiros.length)} nota="meio animal cada" />
         <Cartao nome="Maior carcaça" valor={inteiros.length ? `${numero(Math.max(...inteiros.map((a) => Number(a.peso_kg))))} kg` : "—"} nota="peso individual" />
       </div>
+      {per.anos && <>
+        <Comparativo titulo="Animais abatidos: comparação entre anos" anos={per.anos} itens={abates} data={(a) => a.data} medida={animais} exportar={exportar} />
+        <Comparativo titulo="Carne pesada: comparação entre anos" anos={per.anos} itens={abates} data={(a) => a.data} medida={kg} formato="kg" exportar={exportar} />
+      </>}
       <div className="duas">
         <Grafico titulo="Animais abatidos por mês" rotulos={rotulos} series={serie("Animais", porMes)} exportar={exportar} tipos={["barras", "tabela"]} />
         <Grafico titulo="Abates por dia da semana" rotulos={DIAS} series={serie("Animais", agrupar(abates, 7, (a) => diaSemana(a.data)).map(animais))} exportar={exportar} tipos={["barras", "tabela"]} />

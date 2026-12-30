@@ -1,4 +1,5 @@
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
+import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
 import { numero, reais } from "@/lib/format";
 import { CINZA, CORES, precoArroba } from "@/lib/graficos";
@@ -39,6 +40,10 @@ export default async function Preco({ searchParams }: { searchParams: Promise<Bu
         <Cartao nome="Diferença média por @" valor={c != null && a != null ? reais(c - a) : "—"} nota="terceiros menos Agro JF" />
         <Cartao nome="Diferença acumulada" valor={reais(ganho(pares))} nota="vendas a terceiros no período" />
       </div>
+      {per.anos && <>
+        <Comparativo titulo="@ para terceiros: comparação entre anos" anos={per.anos} itens={todas} data={(a) => a.d} medida={(l) => centavos(precoArroba(l, "pc"))} formato="reais" semTotal exportar={exportar} />
+        <Comparativo titulo="@ Agro JF: comparação entre anos" anos={per.anos} itens={todas} data={(a) => a.d} medida={(l) => centavos(precoArroba(l, "pa"))} formato="reais" semTotal exportar={exportar} />
+      </>}
       <Grafico titulo="Preço médio da arroba por mês" nota="Em reais por arroba (15 kg), ponderado pelo peso" rotulos={faixas.map((f) => f.rotulo)} formato="reais" semTotal exportar={exportar} tipos={["linha", "tabela"]}
         series={[{ nome: "Preço para terceiros", cor: CORES[0], v: terceiros }, { nome: "Preço Agro JF", cor: CORES[1], v: agro }]} />
       <Grafico titulo="Diferença entre o preço de terceiros e o da Agro JF" nota="Em reais por mês" rotulos={faixas.map((f) => f.rotulo)} formato="reais" exportar={exportar} tipos={["barras", "tabela"]}

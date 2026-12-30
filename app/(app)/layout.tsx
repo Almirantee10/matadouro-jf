@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Aviso } from "@/components/Aviso";
+import { Relatorio } from "@/components/Relatorio";
 import { Menu, type ItemMenu } from "@/components/Menu";
 import { exigir } from "@/lib/auth";
 import { data, hoje } from "@/lib/format";
@@ -42,6 +43,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
           <img src="/logo-impressao.png" alt="Grupo JF" width={200} height={152} />
           <div><b>Matadouro JF</b><span>Grupo JF · Emitido em {data(hoje())}</span></div>
         </header>
+        <Relatorio modulos={(["painel", "abates", "vendas", "financeiro", "clientes"] as const).filter((m) => pode(p, m, "exportar"))} admin={admin} whatsapp={p.whatsapp ?? ""} />
         {children}
       </main>
     </div>
