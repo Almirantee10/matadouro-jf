@@ -169,8 +169,8 @@ table.calor tbody th { text-align: left; }
 .aviso { pointer-events: auto; background: #fff; color: var(--texto); border: 1px solid var(--linha); border-left: 4px solid var(--ok); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-weight: 500; }
 .aviso.ok svg { color: var(--ok); } .aviso.erro { border-left-color: var(--erro); } .aviso.erro svg { color: var(--erro); }
 /* Campos obrigatórios */
-label:has(> input:required, > select:required, > textarea:required) { position: relative; }
-label:has(> input:required, > select:required, > textarea:required)::after { content: "*"; position: absolute; top: -2px; right: 2px; color: var(--erro); font-weight: 700; }
+label:has(> input:required, > select:required, > textarea:required, > .senha input:required) { position: relative; }
+label:has(> input:required, > select:required, > textarea:required, > .senha input:required)::after { content: "*"; position: absolute; top: -2px; right: 2px; color: var(--erro); font-weight: 700; }
 input:user-invalid, select:user-invalid { border-color: var(--erro); }
 /* Três pontos */
 .mais { position: relative; }
@@ -405,3 +405,8 @@ input[aria-invalid=true] { border-color: var(--erro); }
   .menu .menu-fundo { display: block; position: absolute; top: 100%; left: 0; width: 100%; height: calc(100dvh - 100%); min-height: 0; border-radius: 0; padding: 0; background: rgba(0,0,0,.4); }
   .menu .menu-fundo:hover { background: rgba(0,0,0,.4); }
 }
+/* Olho do campo de senha. */
+.senha { position: relative; display: flex; }
+.senha input { width: 100%; padding-right: 48px; }
+.senha button { position: absolute; right: 0; top: 0; bottom: 0; width: 46px; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; color: inherit; opacity: .65; }
+.senha button:hover { background: none; opacity: 1; }

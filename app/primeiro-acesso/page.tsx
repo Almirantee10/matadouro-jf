@@ -1,3 +1,4 @@
+import { CampoSenha } from "@/components/CampoSenha";
 import { redirect } from "next/navigation";
 import { Formulario } from "@/components/Formulario";
 import { perfilAtual } from "@/lib/auth";
@@ -13,8 +14,8 @@ export default async function PrimeiroAcesso() {
         <img src="/logo.png" alt="Grupo JF" />
         <h1>Crie sua senha</h1>
         <p className="nota">Olá, {p.nome}. Troque a senha provisória para continuar.</p>
-        <label>Nova senha<input name="senha" type="password" autoComplete="new-password" minLength={8} required /></label>
-        <label>Repita a senha<input name="repetir" type="password" autoComplete="new-password" minLength={8} required /></label>
+        <label>Nova senha<CampoSenha name="senha" autoComplete="new-password" minLength={8} required /></label>
+        <label>Repita a senha<CampoSenha name="repetir" autoComplete="new-password" minLength={8} required /></label>
       </Formulario>
     </div>
   );
