@@ -396,3 +396,12 @@ input[aria-invalid=true] { border-color: var(--erro); }
 .montagem h2 { margin: 6px 0 0; font-size: .95rem; }
 .montagem .nota { margin: 0 0 4px; }
 .montagem .acoes { flex-wrap: wrap; }
+
+/* Celular: o menu abre como gaveta, só com a largura das opções. */
+.menu .menu-fundo { display: none; }
+@media screen and (max-width: 820px) {
+  .menu, .menu.recolhido { overflow: visible; max-height: none; }
+  .menu.aberto .menu-itens { position: absolute; top: 100%; left: 0; width: max-content; min-width: 220px; max-width: 80vw; height: calc(100dvh - 100%); overflow-y: auto; overscroll-behavior: contain; background: var(--escuro); padding: 4px 10px 24px; z-index: 2; box-shadow: 6px 0 18px rgba(0,0,0,.25); }
+  .menu .menu-fundo { display: block; position: absolute; top: 100%; left: 0; width: 100%; height: calc(100dvh - 100%); min-height: 0; border-radius: 0; padding: 0; background: rgba(0,0,0,.4); }
+  .menu .menu-fundo:hover { background: rgba(0,0,0,.4); }
+}

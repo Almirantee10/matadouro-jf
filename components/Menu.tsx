@@ -35,7 +35,8 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
         <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
       </div>
-      <div className="menu-itens">
+      {aberto && <button type="button" className="menu-fundo" aria-label="Fechar menu" onClick={() => setAberto(false)} />}
+      <div className="menu-itens" onClick={(e) => { if ((e.target as Element).closest("a")) setAberto(false); }}>
         {grupos.map((g) => (
           <div key={g} className="menu-grupo">
             <p>{g}</p>
