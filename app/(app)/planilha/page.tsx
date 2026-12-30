@@ -46,7 +46,7 @@ export default async function Planilha({ searchParams }: { searchParams: Promise
         {veVendas && <Link href={url({ aba: "vendas" })} aria-current={aba === "vendas" ? "page" : undefined}>Bucho, couro e outros</Link>}
       </div>
       <div className="folhas meses">
-        {MESES.map((nome, i) => { const v = `${ano}-${String(i + 1).padStart(2, "0")}`; return <Link key={v} href={url({ mes: v })} aria-current={v === mes ? "page" : undefined}>{nome}</Link>; })}
+        {MESES.map((nome, i) => { const v = `${ano}-${String(i + 1).padStart(2, "0")}`; return <Link key={v} prefetch={false} href={url({ mes: v })} aria-current={v === mes ? "page" : undefined}>{nome}</Link>; })}
       </div>
 
       {aba === "abates" ? <>

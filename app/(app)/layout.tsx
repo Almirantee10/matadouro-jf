@@ -33,8 +33,9 @@ export default async function Casca({ children }: { children: React.ReactNode })
   const { data: ultimo } = await sb.from("abates").select("data").is("excluido_em", null).order("data", { ascending: false }).limit(1);
   return (
     <div className="casca">
+      <a className="pular" href="#conteudo">Ir para o conteúdo</a>
       <Suspense><Menu itens={itens} nome={p.nome} ate={ultimo?.[0] ? data(ultimo[0].data) : undefined} sair={sair} /><Aviso /></Suspense>
-      <main>{children}</main>
+      <main id="conteudo">{children}</main>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
   return (
     <nav className={["menu", aberto && "aberto", recolhido && "recolhido"].filter(Boolean).join(" ")} aria-label="Menu principal">
       <div className="menu-topo">
-        <img src="/logo.png" alt="Grupo JF" />
+        <img src="/logo.webp" alt="Grupo JF" width={340} height={258} />
         <div className="marca"><b>Matadouro JF</b><span>Painel de Abates</span></div>
         <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
