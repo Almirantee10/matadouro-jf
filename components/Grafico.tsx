@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { celulaCsv } from "@/lib/csv";
 import { numero, reais } from "@/lib/format";
 import { CORES, type Serie } from "@/lib/graficos";
 
@@ -56,13 +55,13 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
   const min = tipo === "linha" && semTotal && positivos.length ? Math.floor(Math.min(...positivos) * 0.9) : Math.min(0, ...todos);
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
 
-  function baixar() {
-    const linhas = [["", ...todas.map((s) => s.nome)], ...rotulos.map((r, i) => [r, ...todas.map((s) => (s.v[i] == null ? "" : numero(s.v[i]!, 2)))])];
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["﻿" + linhas.map((l) => l.map(celulaCsv).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
-    a.download = `${titulo.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  async function baixar() {
+    const { baixarExcel } = await import("@/lib/excel");
+    await baixarExcel(titulo.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-"), {
+      titulo, colunas: ["Item", ...todas.map((s) => s.nome)],
+      formatos: ["texto", ...todas.map(() => (formato === "reais" ? "reais" as const : "numero" as const))],
+      linhas: rotulos.map((r, i) => [r, ...todas.map((s) => s.v[i])]),
+    });
   }
 
   // Números sobre o gráfico. Valores grandes em reais saem em milhares ("397"), como no painel impresso.

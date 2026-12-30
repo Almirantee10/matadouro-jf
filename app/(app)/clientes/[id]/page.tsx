@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { BaixarExcel } from "@/components/BaixarExcel";
 import { Confirmar } from "@/components/Formulario";
 import { FormRecebimento } from "@/components/Receber";
 import { Imprimir } from "@/components/Imprimir";
@@ -38,6 +39,9 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
         <h1>{cliente.nome}</h1>
         <div className="acoes sem-impressao">
           {fone.length >= 10 && r.falta > 0 && <a className="botao claro" target="_blank" rel="noreferrer" href={`https://wa.me/${fone.startsWith("55") ? fone : "55" + fone}?text=${encodeURIComponent(cobranca)}`}>Cobrar no WhatsApp</a>}
+          <BaixarExcel arquivo={`historico-${cliente.nome.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}`} titulo={`Histórico: ${cliente.nome}`}
+            nota={`Falta receber ${reais(r.falta)} · vencido ${reais(r.vencido)}`} colunas={["Data", "Movimento", "Compra", "Pagamento", "Saldo a receber"]}
+            formatos={["data", "texto", "reais", "reais", "reais"]} linhas={movimentos.map((m) => [m.data, m.texto, m.debito || null, m.credito || null, m.saldo])} />
           <Imprimir />
         </div>
       </div>

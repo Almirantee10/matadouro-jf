@@ -6,7 +6,6 @@ import { Grafico } from "@/components/Grafico";
 import { Indicador } from "@/components/Indicador";
 import { FormRecebimento } from "@/components/Receber";
 import { ATRASOS, atrasoDe, situacao, type Conta, type Recebimento, type Situacao } from "@/lib/contas";
-import { celulaCsv } from "@/lib/csv";
 import { data, MESES, numero, reais } from "@/lib/format";
 import { CORES } from "@/lib/graficos";
 import { somarDias } from "@/lib/periodo";
@@ -97,12 +96,14 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
   const totalizar = selecionadas.length ? selecionadas : lista;
   const conta = contas.find((c) => c.chave === aberta);
 
-  function baixar() {
-    const linhas = [["Cliente", "Referência", "Lançamento", "Vencimento", "Valor original", "Recebido", "Saldo", "Situação"],
-      ...totalizar.map((c) => [nome(c), c.referencia, data(c.lancamento), data(c.vencimento), numero(c.valor, 2), numero(c.pago, 2), numero(c.falta, 2), SITUACAO[situacao(c)][0]])];
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["﻿" + linhas.map((l) => l.map(celulaCsv).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
-    a.download = "contas-a-receber.csv"; a.click(); URL.revokeObjectURL(a.href);
+  async function baixar() {
+    const { baixarExcel } = await import("@/lib/excel");
+    await baixarExcel("contas-a-receber", {
+      titulo: "Contas a receber",
+      colunas: ["Cliente", "Referência", "Lançamento", "Vencimento", "Valor original", "Recebido", "Saldo", "Situação"],
+      formatos: ["texto", "texto", "data", "data", "reais", "reais", "reais", "texto"],
+      linhas: totalizar.map((c) => [nome(c), c.referencia, c.lancamento, c.vencimento, c.valor, c.pago, c.falta, SITUACAO[situacao(c)][0]]),
+    });
   }
   const Th = ({ por, children, num }: { por: Coluna; children: React.ReactNode; num?: boolean }) => (
     <th className={num ? "num" : undefined} aria-sort={ordem.por === por ? (ordem.desc ? "descending" : "ascending") : "none"}>

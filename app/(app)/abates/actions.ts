@@ -5,6 +5,7 @@ import type { Estado } from "@/components/Formulario";
 import { exigir } from "@/lib/auth";
 import { lerNumero } from "@/lib/format";
 import { pode, veFinanceiro } from "@/lib/permissoes";
+import { doLancamento } from "@/lib/lancamento";
 import { servidor } from "@/lib/supabase";
 import type { ItemVenda } from "../vendas/actions";
 
@@ -52,20 +53,39 @@ export async function editarAbate(id: string, _: Estado, f: FormData): Promise<E
   const peso = lerNumero(f.get("peso"));
   if (!peso || peso <= 0 || peso >= 2000) return { erro: "Peso inválido." };
   const sb = await servidor();
+  // O grupo é lido antes de salvar: mudar data ou cliente tira o animal do lançamento.
+  const { data: antes } = await sb.from("abates").select("cliente_id,data,criado_em").eq("id", id).maybeSingle();
+  const grupo = antes ? await doLancamento(sb, antes) : [];
+  const vencimento = String(f.get("vencimento") ?? "");
   const { data, error } = await sb.from("abates").update({
     data: f.get("data"), cliente_id: f.get("cliente"), brinco: String(f.get("brinco")).trim() || null,
     sexo: f.get("sexo") || null, ...(f.get("vencimento") && { vencimento: f.get("vencimento") }), parte: f.get("parte"), peso_kg: peso, observacao: String(f.get("observacao")).trim() || null,
   }).eq("id", id).select("id");
   if (error || !data.length) return { erro: "Não foi possível salvar." };
+  if (vencimento && vencimento !== f.get("vencimento_antes") && grupo.length > 1) {
+    const { error: e1 } = await sb.from("abates").update({ vencimento }).in("id", grupo);
+    if (e1) return { erro: "O abate foi salvo, mas a data para recebimento não mudou nos demais animais." };
+  }
   if (veFinanceiro(p)) {
     const agro = await usaPrecoAgro(sb, String(f.get("cliente")));
     const preco = lerNumero(f.get("preco"));
     const { error: e2 } = await sb.from("abate_valores").update({
       // Fora da Agro JF, o preço Agro já gravado fica como histórico.
       unidade: f.get("unidade"), ...(agro ? { preco_cliente: null, preco_agro: preco } : { preco_cliente: preco }),
-      recebido: f.get("recebido") === "on", recebido_em: f.get("recebido") === "on" ? f.get("recebido_em") || null : null, conta: String(f.get("conta")).trim() || null,
     }).eq("abate_id", id);
     if (e2) return { erro: "O abate foi salvo, mas os valores não." };
+
+    // Pagamento é do lançamento inteiro. Sem a caixa marcada, só desfaz se ela veio marcada.
+    const recebido = f.get("recebido") === "on";
+    const conta = String(f.get("conta") ?? "").trim();
+    const pagamento = {
+      ...(recebido ? { recebido, recebido_em: f.get("recebido_em") || null } : f.get("recebido_antes") === "1" && { recebido, recebido_em: null }),
+      ...(conta !== String(f.get("conta_antes") ?? "") && { conta: conta || null }),
+    };
+    if (Object.keys(pagamento).length) {
+      const { error: e3 } = await sb.from("abate_valores").update(pagamento).in("abate_id", grupo);
+      if (e3) return { erro: "O abate foi salvo, mas o pagamento não." };
+    }
   }
   revalidatePath("/", "layout");
   redirect("/abates?ok=Alterações salvas.");

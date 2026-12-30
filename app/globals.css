@@ -465,3 +465,22 @@ input[type=date] { -webkit-appearance: none; appearance: none; width: 100%; min-
 input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .registrar { font-size: .95rem; font-weight: 600; color: var(--texto); }
 #pagamento { scroll-margin-top: 90px; }
+
+/* Papel timbrado do PDF: logo e cores da empresa. */
+.timbre { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  .timbre { display: flex; align-items: center; gap: 14px; background: var(--escuro); color: #fff; padding: 10px 16px; border-radius: 10px; border-bottom: 4px solid var(--verde); }
+  .timbre img { width: 78px; height: auto; }
+  .timbre b { display: block; font-size: 1.25rem; } .timbre span { font-size: .8rem; }
+  .atalho-lancar, .pular, .topo button, .topo .botao, .acoes button, .acoes .botao { display: none !important; }
+  h1, h2 { color: var(--verde); }
+  .cartao { border-color: #E0D5D7; box-shadow: none; }
+  .kpis .cartao { border-top: 3px solid var(--verde); }
+  thead th { background: var(--verde) !important; color: #fff !important; }
+  tbody tr:nth-child(even) td { background: #F8F1F2; }
+  thead { display: table-header-group; } tr { break-inside: avoid; }
+}
+/* Tabela grande começa na primeira folha e segue nas outras. */
+@media print { .cartao.rolagem, section.cartao:has(table) { break-inside: auto; } }
+@media print { .cartao.rolagem { display: block; border: 0; padding: 0; } }

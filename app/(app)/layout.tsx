@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Aviso } from "@/components/Aviso";
 import { Menu, type ItemMenu } from "@/components/Menu";
 import { exigir } from "@/lib/auth";
-import { data } from "@/lib/format";
+import { data, hoje } from "@/lib/format";
 import { servidor } from "@/lib/supabase";
 import { pode, veFinanceiro } from "@/lib/permissoes";
 import { sair } from "../entrar/actions";
@@ -24,6 +24,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
     ...item(pode(p, "abates", "ver") || (veFinanceiro(p) && pode(p, "vendas", "ver")), "Operacional", "/planilha", "Planilha", "planilha"),
     ...item(veFinanceiro(p) && pode(p, "vendas", "ver"), "Operacional", "/vendas", "Vendas", "vendas"),
     ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/receber", "Contas a receber", "receber"),
+    ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/extrato", "Histórico do cliente", "extrato"),
     ...item(pode(p, "clientes", "ver"), "Cadastros", "/clientes", "Cadastro de clientes", "cadastro"),
     ...item(admin, "Gerenciamento", "/usuarios", "Usuários", "usuarios"),
     ...item(admin, "Gerenciamento", "/importar", "Importar planilha", "importar"),
@@ -35,7 +36,13 @@ export default async function Casca({ children }: { children: React.ReactNode })
     <div className="casca">
       <a className="pular" href="#conteudo">Ir para o conteúdo</a>
       <Suspense><Menu itens={itens} nome={p.nome} ate={ultimo?.[0] ? data(ultimo[0].data) : undefined} sair={sair} /><Aviso /></Suspense>
-      <main id="conteudo">{children}</main>
+      <main id="conteudo">
+        <header className="timbre">
+          <img src="/logo-impressao.png" alt="Grupo JF" width={200} height={152} />
+          <div><b>Matadouro JF</b><span>Grupo JF · Emitido em {data(hoje())}</span></div>
+        </header>
+        {children}
+      </main>
     </div>
   );
 }

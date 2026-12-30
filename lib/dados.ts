@@ -4,7 +4,7 @@ import type { Recebimento, Titulo } from "./contas";
 
 export type Abate = {
   id: string; data: string; cliente_id: string; brinco: string | null; sexo: string | null; parte: "inteiro" | "banda";
-  peso_kg: number; vencimento?: string | null; observacao: string | null; excluido_em: string | null;
+  peso_kg: number; vencimento?: string | null; criado_em: string; observacao: string | null; excluido_em: string | null;
   clientes: { nome: string } | null;
   abate_valores: { unidade: string; preco_cliente: number | null; preco_agro: number | null; valor: number; recebido: boolean; recebido_em?: string | null; conta: string | null; valor_agro: number } | null;
 };

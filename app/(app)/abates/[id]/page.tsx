@@ -4,6 +4,7 @@ import { Moeda } from "@/components/Moeda";
 import { exigir } from "@/lib/auth";
 import { listarClientes, listarTitulos, type Abate } from "@/lib/dados";
 import { data as dataBr, hoje, reais } from "@/lib/format";
+import { doLancamento } from "@/lib/lancamento";
 import { veFinanceiro } from "@/lib/permissoes";
 import { servidor } from "@/lib/supabase";
 import { editarAbate } from "../actions";
@@ -20,9 +21,15 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const a = data as unknown as Abate;
   const v = a.abate_valores;
   // Situação do lançamento: considera também as baixas feitas em Contas a receber.
-  const titulo = fin ? (await listarTitulos(a.cliente_id)).find((t) => t.id === a.id) : undefined;
-  const falta = Number(titulo?.falta ?? 0), pago = Number(titulo?.pago ?? 0);
-  const pelasBaixas = !!titulo && !v?.recebido && falta <= 0 && pago > 0;
+  // Vale para o lançamento inteiro (todos os animais lançados juntos).
+  const grupo = fin ? await doLancamento(sb, a) : [];
+  const titulos = fin ? (await listarTitulos(a.cliente_id)).filter((t) => grupo.includes(t.id)) : [];
+  const titulo = titulos.find((t) => t.id === a.id);
+  const total = (k: "valor" | "falta" | "pago") => Math.round(titulos.reduce((n, t) => n + Number(t[k]), 0) * 100) / 100;
+  const falta = total("falta"), pago = total("pago");
+  const todosRecebidos = titulos.length > 0 && titulos.every((t) => t.quitado);
+  const pelasBaixas = titulos.length > 0 && !titulos.some((t) => t.quitado) && falta <= 0 && pago > 0;
+  const recebidoEm = titulos.find((t) => t.recebido_em)?.recebido_em;
   const br = (n: unknown) => (n == null ? "" : String(n).replace(".", ","));
   return (
     <>
@@ -41,20 +48,24 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           </>}
         </div>
         {fin && <fieldset id="pagamento">
-          <legend>Pagamento</legend>
+          <legend>Pagamento do lançamento</legend>
+          <p className="nota">{grupo.length === 1 ? "1 animal neste lançamento." : `${grupo.length} animais lançados juntos: o pagamento vale para todos.`}</p>
           <dl className="resumo-baixa">
-            <div><dt>Valor</dt><dd>{reais(Number(v?.valor ?? 0))}</dd></div>
+            <div><dt>Valor</dt><dd>{reais(total("valor"))}</dd></div>
             <div><dt>Situação</dt><dd>{falta <= 0 ? "Recebido" : pago > 0 ? `Parcial: falta ${reais(falta)}` : "Em aberto"}</dd></div>
-            {v?.recebido && v.recebido_em && <div><dt>Recebido em</dt><dd>{dataBr(v.recebido_em)}</dd></div>}
+            {recebidoEm && <div><dt>Recebido em</dt><dd>{dataBr(recebidoEm)}</dd></div>}
           </dl>
           <div className="grade">
             <label>Data para recebimento<input type="date" name="vencimento" defaultValue={titulo?.vencimento ?? a.vencimento ?? ""} /></label>
-            {!pelasBaixas && <label>Data que foi recebido<input type="date" name="recebido_em" defaultValue={v?.recebido_em ?? (v?.recebido ? "" : hoje())} /></label>}
+            {!pelasBaixas && <label>Data que foi recebido<input type="date" name="recebido_em" defaultValue={v?.recebido_em ?? recebidoEm ?? (todosRecebidos ? "" : hoje())} /></label>}
             <label>Conta de recebimento<input name="conta" defaultValue={v?.conta ?? ""} /></label>
           </div>
           {pelasBaixas
             ? <p className="nota">Este lançamento já foi quitado por um recebimento registrado em Contas a receber.</p>
-            : <label className="linha registrar"><input type="checkbox" name="recebido" defaultChecked={v?.recebido} />Registrar pagamento (marcar como recebido)</label>}
+            : <label className="linha registrar"><input type="checkbox" name="recebido" defaultChecked={todosRecebidos} />Registrar pagamento (marcar como recebido)</label>}
+          <input type="hidden" name="recebido_antes" value={todosRecebidos ? "1" : ""} />
+          <input type="hidden" name="vencimento_antes" value={titulo?.vencimento ?? a.vencimento ?? ""} />
+          <input type="hidden" name="conta_antes" value={v?.conta ?? ""} />
         </fieldset>}
         <label>Observação<textarea name="observacao" rows={2} defaultValue={a.observacao ?? ""} /></label>
       </Formulario>
