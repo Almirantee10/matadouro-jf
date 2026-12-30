@@ -29,7 +29,7 @@ export function lerTela(main: HTMLElement): Relatorio {
     const nome = texto(c.closest("label")?.firstChild as Element) || c.getAttribute("aria-label") || "";
     return c.value && v ? [`${nome}: ${v}`] : [];
   });
-  const resumo: [string, string][] = [...main.querySelectorAll(".indicador, .kpis > .cartao, .resumo-baixa > div")].filter((e) => visivel(e) && !e.closest("dialog, form, .gaveta")).map((e) => {
+  const resumo: [string, string][] = [...main.querySelectorAll(".indicador, .kpis > .cartao, .resumo-baixa > div")].filter((e) => visivel(e) && !e.closest("dialog, form, .gaveta, .interno.sem-impressao")).map((e) => {
     const p = e.querySelector("dt, .nota, span");
     return [texto(p), texto(e.querySelector("dd, .kpi, b, strong"))] as [string, string];
   }).filter(([a, b]) => a && b);

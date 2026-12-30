@@ -6,6 +6,7 @@ import { Grafico } from "@/components/Grafico";
 import { Indicador } from "@/components/Indicador";
 import { FormRecebimento } from "@/components/Receber";
 import { ATRASOS, atrasoDe, situacao, type Conta, type Recebimento, type Situacao } from "@/lib/contas";
+import type { Extrato } from "@/lib/extrato";
 import { data, MESES, numero, reais } from "@/lib/format";
 import { CORES } from "@/lib/graficos";
 import { somarDias } from "@/lib/periodo";
@@ -24,7 +25,8 @@ const POR_PAGINA = 25;
 type Coluna = "cliente" | "referencia" | "lancamento" | "vencimento" | "valor" | "pago" | "falta";
 type Recorte = { rotulo: string; serve: (c: Conta) => boolean };
 
-export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoNoPeriodo, recebimentos, telefones, podeReceber, exportar, contasCaixa }: {
+export function Painel({ extratos, umCliente, saldos, abaInicial, hoje, nomes, contas, base, caixa, recebidoNoPeriodo, recebimentos, telefones, podeReceber, exportar, contasCaixa }: {
+  extratos: Extrato[]; umCliente: boolean; saldos: Record<string, { falta: number; original: number }>;
   abaInicial?: string; hoje: string; nomes: Record<string, string>; contas: Conta[];
   base: { valor: number; pago: number; falta: number; vencimento: string }[]; caixa: { data: string; valor: number }[]; recebidoNoPeriodo: number;
   recebimentos: Recebimento[]; telefones: Record<string, string>; podeReceber: boolean; exportar: boolean; contasCaixa: string[];
@@ -94,6 +96,10 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
   const selecionadas = lista.filter((c) => marcadas.has(c.chave));
   const totalizar = selecionadas.length ? selecionadas : lista;
   const conta = contas.find((c) => c.chave === aberta);
+  // Com o detalhe na tela, o relatório segue o que está na lista (busca, abas e marcadas).
+  const noRelatorio = new Set(totalizar.map((c) => c.cliente_id));
+  const detalhes = extratos.filter((e) => noRelatorio.has(e.cliente_id));
+  const extratoDeUm = umCliente && detalhes.length === 1;
 
   const Th = ({ por, children, num }: { por: Coluna; children: React.ReactNode; num?: boolean }) => (
     <th className={num ? "num" : undefined} aria-sort={ordem.por === por ? (ordem.desc ? "descending" : "ascending") : "none"}>
@@ -103,6 +109,7 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
 
   return (
     <>
+      <div className={extratos.length ? "interno sem-impressao" : "interno"}>
       <div className="grade kpis indicadores seis">
         {([["Saldo a receber", reais(falta), "avencer", "todas", undefined], ["Recebido no período", reais(recebidoNoPeriodo), "ok", "recebidas", undefined],
           ["A vencer", reais(soma(contas, (c) => c.falta) - vencido), "avencer", "avencer", undefined], ["Vencido", reais(vencido), "vencida", "vencidas", undefined],
@@ -128,8 +135,9 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
           series={[{ nome: "Em aberto", cor: "#2F7FD1", v: clientes.map(([, x]) => x.falta) }, { nome: "Vencido", cor: "#B3261E", v: clientes.map(([, x]) => x.vencido) }]}
           aoTocar={(i) => mostrar("todas", { rotulo: nomes[clientes[i][0]] ?? "cliente", serve: (c) => c.cliente_id === clientes[i][0] && c.falta > 0 })} />
       </div>
+      </div>
 
-      <section className="cartao" id="tabela">
+      <section className={extratoDeUm ? "cartao sem-impressao" : "cartao"} id="tabela">
         <div className="abas" role="tablist">
           {(Object.keys(ABAS) as Aba[]).map((a) => <button type="button" role="tab" aria-selected={aba === a} key={a} onClick={() => { setAba(a); setRecorte(null); }}>{ABAS[a]} <small>{contas.filter(NA_ABA[a]).length}</small></button>)}
         </div>
@@ -163,10 +171,10 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
             ))}</tbody>
           </table>
         </div>
-        <table hidden data-relatorio={`Contas a receber: ${ABAS[aba]}${recorte ? `, ${recorte.rotulo}` : ""}${busca ? `, busca "${busca}"` : ""}`}>
+        {!extratoDeUm && <table hidden data-relatorio={`Contas a receber: ${ABAS[aba]}${recorte ? `, ${recorte.rotulo}` : ""}${busca ? `, busca "${busca}"` : ""}`}>
           <thead><tr><th>Cliente</th><th>Mês pendente</th><th>Último lançamento</th><th>Vencimento</th><th>Original</th><th>Recebido</th><th>Saldo</th><th>Situação</th></tr></thead>
           <tbody>{totalizar.map((c) => <tr key={c.chave}><td>{nome(c)}</td><td>{c.referencia}</td><td>{data(c.lancamento)}</td><td>{data(c.vencimento)}</td><td>{reais(c.valor)}</td><td>{reais(c.pago)}</td><td>{reais(c.falta)}</td><td>{SITUACAO[situacao(c)][0]}</td></tr>)}</tbody>
-        </table>
+        </table>}
         {lista.length === 0 && <p className="nota">Nenhuma conta neste filtro.</p>}
         {paginas > 1 && <div className="acoes">
           <button type="button" className="claro pequeno" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>Anterior</button>
@@ -175,9 +183,33 @@ export function Painel({ abaInicial, hoje, nomes, contas, base, caixa, recebidoN
         </div>}
       </section>
 
+      {detalhes.length > 0 && <section className="cartao extrato">
+        <h2>Extrato detalhado</h2>
+        <dl className="resumo-baixa">
+          <div><dt>{extratoDeUm ? "Cliente" : "Clientes"}</dt><dd>{extratoDeUm ? nomes[detalhes[0].cliente_id] : detalhes.length}</dd></div>
+          <div><dt>Saldo a receber</dt><dd>{reais(soma(detalhes, (e) => e.falta))}</dd></div>
+        </dl>
+        {detalhes.map((e) => {
+          const fone = (telefones[e.cliente_id] ?? "").replace(/\D/g, "");
+          return (
+            <div key={e.cliente_id}>
+              <h3>{nomes[e.cliente_id] ?? "Cliente"}</h3>
+              {fone.length >= 10 && <p className="sem-impressao"><a className="botao claro pequeno" target="_blank" rel="noreferrer" href={`https://wa.me/${fone.startsWith("55") ? fone : "55" + fone}`}>Abrir conversa no WhatsApp</a></p>}
+              <div className="rolagem"><table data-relatorio={`Extrato: ${nomes[e.cliente_id] ?? "Cliente"}`}>
+                <thead><tr><th>Data</th><th>Item</th><th>Brinco</th><th className="num">Peso (kg)</th><th className="num">Quantidade</th><th className="num">Preço</th><th className="num">Valor</th><th className="num">Recebido</th><th className="num">Saldo</th></tr></thead>
+                <tbody>
+                  {e.linhas.map((l, n) => <tr key={n}><td>{data(l.data)}</td><td>{l.item}</td><td>{l.brinco}</td><td className="num">{l.peso == null ? "" : l.peso.toLocaleString("pt-BR")}</td><td className="num">{l.qtd}</td><td className="num">{l.preco}</td><td className="num">{reais(l.valor)}</td><td className="num">{l.pago == null ? "" : reais(l.pago)}</td><td className="num">{l.falta == null ? "" : reais(l.falta)}</td></tr>)}
+                  <tr className="total"><td></td><td>Total</td><td></td><td className="num">{soma(e.linhas, (l) => l.peso ?? 0).toLocaleString("pt-BR")}</td><td></td><td></td><td className="num">{reais(e.valor)}</td><td className="num">{reais(e.pago)}</td><td className="num">{reais(e.falta)}</td></tr>
+                </tbody>
+              </table></div>
+            </div>
+          );
+        })}
+      </section>}
+
       {conta && <Gaveta key={conta.chave} conta={conta} nome={nome(conta)} fechar={() => setAberta(null)} hoje={hoje} podeReceber={podeReceber} telefone={telefones[conta.cliente_id] ?? ""}
-        saldoCliente={soma(contas.filter((c) => c.cliente_id === conta.cliente_id), (c) => c.falta)}
-        originalCliente={soma(contas.filter((c) => c.cliente_id === conta.cliente_id && c.falta > 0), (c) => c.valor)}
+        saldoCliente={saldos[conta.cliente_id]?.falta ?? 0}
+        originalCliente={saldos[conta.cliente_id]?.original ?? 0}
         historico={recebimentos.filter((r) => r.cliente_id === conta.cliente_id)} contasCaixa={contasCaixa} />}
     </>
   );
@@ -207,6 +239,7 @@ function Gaveta({ conta, nome, fechar, hoje, podeReceber, telefone, saldoCliente
         </dl>
         <div className="acoes">
           {podeReceber && !receber && <button type="button" onClick={() => setReceber(true)}>Registrar recebimento</button>}
+          <Link className="botao claro" href={`/receber?cliente=${conta.cliente_id}&saldo=aberto`} onClick={fechar}>Extrato para enviar</Link>
           <Link className="botao claro" href={`/clientes/${conta.cliente_id}`}>Ficha e histórico</Link>
           {fone.length >= 10 && conta.falta > 0 && <a className="botao claro" target="_blank" rel="noreferrer" href={`https://wa.me/${fone.startsWith("55") ? fone : "55" + fone}?text=${encodeURIComponent(texto)}`}>Cobrar no WhatsApp</a>}
         </div>

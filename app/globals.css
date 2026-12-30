@@ -96,6 +96,13 @@ td input, td select { min-width: 82px; }
   .rolagem { overflow: visible; }
 }
 
+.interno { display: contents; }
+.extrato tr.total td { font-weight: 700; border-top: 2px solid var(--linha); }
+.extrato td { white-space: nowrap; }
+.cartao.extrato { grid-template-columns: minmax(0, 1fr); }
+.extrato > * { min-width: 0; }
+@media print { .extrato table { font-size: 9px; } .cartao.extrato { break-inside: auto; } .extrato tr { break-inside: avoid; } }
+
 /* Gráficos */
 .so-impressao { display: none; }
 select.curto { width: auto; min-height: 32px; padding: 2px 8px; font-size: .82rem; }
