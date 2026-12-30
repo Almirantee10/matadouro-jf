@@ -64,7 +64,7 @@ export function FormRecebimento({ cliente, nome, original, saldo, hoje, contas, 
       </div>
       {!contas.length && <p className="erro">Cadastre uma conta em Cadastros → Contas de recebimento.</p>}
       {tipo === "recebimento" && saldo > 0 && <div className="acoes"><button type="button" className="claro pequeno" onClick={() => { setV({ ...v, valor: numero((movimento?.falta ?? saldo) - (lerNumero(v.desconto) ?? 0) + (lerNumero(v.juros) ?? 0), 2) }); marcar(true); }}>{movimento ? "Receber este movimento" : "Receber tudo"}</button>
-        {abatido > 0 && !movimento && <span className={resta < 0 ? "erro" : "nota"}>{resta < 0 ? `${reais(-resta)} acima do saldo` : `Saldo depois: ${reais(resta)}`}</span>}</div>}
+        {abatido > 0 && !movimento && <span className="nota" role="status">{resta < 0 ? `${reais(-resta)} acima do saldo: fica como crédito do cliente e abate o próximo lançamento.` : `Saldo depois: ${reais(resta)}`}</span>}</div>}
       {movimento && abatido > movimento.falta + 0.005 && <p className="nota" role="status">{reais(abatido - movimento.falta)} passa deste movimento e vai para os próximos em aberto.{resta < 0 ? ` Sobram ${reais(-resta)} como crédito do cliente.` : ""}</p>}
       <p className="nota">{movimento ? "O valor quita este movimento; o que passar vai para as contas que vencem antes." : "O pagamento quita primeiro as contas deste cliente que vencem antes."}</p>
       {estado.erro && <p className="erro" role="alert">{estado.erro}</p>}

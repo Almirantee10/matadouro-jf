@@ -27,12 +27,14 @@ export async function registrarRecebimento(cliente_id: string, f: FormData): Pro
   if (tipo === "recebimento") {
     const titulos = await listarTitulos(cliente_id);
     const saldo = resumoCliente(titulos, hoje()).falta;
+    const sobra = abate({ valor, desconto, juros_multa }) - saldo;
+    // O que passa do saldo vira crédito do cliente; desconto não pode gerar crédito.
+    if (desconto > 0 && sobra > 0.005) return { erro: `Com desconto, o valor não pode passar do saldo em aberto (${reais(saldo)}).` };
     if (alvos.length) {
       const doMovimento = titulos.filter((t) => alvos.includes(t.id) && Number(t.falta) > 0).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
       if (!doMovimento.length) return { erro: "Este movimento já está quitado." };
       alvo = distribuir(doMovimento, abate({ valor, desconto, juros_multa }));
-    } else if (abate({ valor, desconto, juros_multa }) > saldo + 0.005)
-      return { erro: `O valor passa do saldo em aberto (${reais(saldo)}). Para guardar a sobra como crédito, registre-a como Adiantamento.` };
+    }
   }
   if (f.get("repetir") !== "on") {
     const { data: iguais } = await sb.from("recebimentos").select("id").eq("cliente_id", cliente_id).eq("data", data).eq("valor", valor).eq("tipo", tipo).is("excluido_em", null).limit(1);
