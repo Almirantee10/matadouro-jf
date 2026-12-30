@@ -40,7 +40,7 @@ export default async function Receber({ searchParams }: { searchParams: Promise<
       <Filtros key={chave}>
         <CampoPeriodo preset={per.preset} de={s.de} ate={s.ate} comTudo />
         <label>Cliente<select name="cliente" defaultValue={s.cliente ?? ""}><option value="">Todos</option>{[...nomes].sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
-        <label>Mostrar<select name="saldo" defaultValue={soAberto ? "aberto" : ""}><option value="">Todos os lançamentos</option><option value="aberto">Somente saldo a receber</option></select></label>
+        <label>Mostrar<select name="saldo" defaultValue={soAberto ? "aberto" : ""}><option value="">Tudo</option><option value="aberto">Saldo a receber</option></select></label>
       </Filtros>
       <Painel
         key={`${s.aba ?? ""}|${chave}`} abaInicial={s.aba} extratos={extratos} umCliente={!!s.cliente} saldos={saldos} hoje={agora} nomes={Object.fromEntries(nomes)} contas={contas(lista, agora)}

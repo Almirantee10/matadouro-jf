@@ -14,6 +14,7 @@ export function Relatorio({ modulos, admin, whatsapp }: { modulos: string[]; adm
   const caminho = usePathname();
   const [numero, setNumero] = useState(whatsapp);
   const [erro, setErro] = useState("");
+  const [gerando, setGerando] = useState(false);
   // Carrega o gerador antes do toque: o compartilhamento do iPhone exige resposta rápida.
   useEffect(() => { void import("jspdf"); void import("jspdf-autotable"); }, []);
   const m = modulo(caminho);
@@ -29,8 +30,14 @@ export function Relatorio({ modulos, admin, whatsapp }: { modulos: string[]; adm
 
   async function enviarPdf() {
     setErro("");
+    setGerando(true);
     const r = tela();
-    const arquivo = new File([await pdf(r, data(hoje()))], `${nomeArquivo(r.titulo)}.pdf`, { type: "application/pdf" });
+    let arquivo: File;
+    try {
+      // Um quadro de folga para o botão mudar antes do trabalho pesado.
+      await new Promise((ok) => setTimeout(ok, 30));
+      arquivo = new File([await pdf(r, data(hoje()))], `${nomeArquivo(r.titulo)}.pdf`, { type: "application/pdf" });
+    } catch { setErro("Não foi possível gerar o PDF. Toque de novo."); return; } finally { setGerando(false); }
     if (navigator.canShare?.({ files: [arquivo] })) {
       try { await navigator.share({ files: [arquivo], title: r.titulo }); } catch (e) { if ((e as Error).name !== "AbortError") setErro("Toque de novo para compartilhar."); }
     } else {
@@ -55,7 +62,7 @@ export function Relatorio({ modulos, admin, whatsapp }: { modulos: string[]; adm
   return (
     <div className="relatorio sem-impressao" aria-label="Relatório desta tela">
       <button type="button" className="claro pequeno" onClick={() => window.print()}><Printer size={15} aria-hidden />Imprimir / PDF</button>
-      <button type="button" className="claro pequeno" onClick={enviarPdf}><FileDown size={15} aria-hidden />Enviar PDF</button>
+      <button type="button" className="claro pequeno" onClick={enviarPdf} disabled={gerando} aria-busy={gerando}><FileDown size={15} aria-hidden />{gerando ? "Gerando…" : "Enviar PDF"}</button>
       <button type="button" className="claro pequeno" onClick={meuWhatsapp}><Send size={15} aria-hidden />Meu WhatsApp</button>
       <button type="button" className="claro pequeno" onClick={async () => { const r = tela(); (await import("@/lib/excel")).baixarExcel(nomeArquivo(r.titulo), paraPlanilha(r)); }}><Sheet size={15} aria-hidden />Excel</button>
       {numero && <button type="button" className="claro pequeno trocar" onClick={cadastrar}>Trocar número</button>}

@@ -204,6 +204,7 @@ input:user-invalid, select:user-invalid { border-color: var(--erro); }
   table.cartoes td.acoes-cartao { position: absolute; top: 6px; right: 6px; }
   table.cartoes td.sel-cartao { grid-column: 1 / -1; }
   .rolagem:has(> table.cartoes) { overflow: visible; }
+  .extrato table.cartoes td:empty { display: none; }
 }
 
 .secao { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin-bottom: -8px; }
@@ -429,6 +430,10 @@ summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--amare
   body { font-size: 16px; }
   main button, main .botao, main select, main input:not([type=checkbox]):not([type=radio]), .entrada button, .entrada input, .menu a, .menu-itens button, .menu .so-celular, .escolha summary, .legenda button { min-height: 48px; }
   .senha button { width: 48px; }
+  main button.pequeno, main .botao.pequeno, main .filtros select, .cartao > .topo .acoes select, .cartao > .topo .acoes button.claro { min-height: 44px; }
+  /* Com o extrato na tela, ele vem antes dos cartões e gráficos. */
+  .interno ~ .cartao.extrato { order: -1; }
+  h1:has(~ .cartao.extrato), .filtros:has(~ .cartao.extrato), .relatorio:has(~ .cartao.extrato) { order: -2; }
 }
 img { -webkit-user-drag: none; }
 /* Planilha: o navegador só desenha o que está na tela. */

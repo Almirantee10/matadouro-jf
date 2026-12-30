@@ -195,11 +195,11 @@ export function Painel({ extratos, umCliente, saldos, abaInicial, hoje, nomes, c
             <div key={e.cliente_id}>
               <h3>{nomes[e.cliente_id] ?? "Cliente"}</h3>
               {fone.length >= 10 && <p className="sem-impressao"><a className="botao claro pequeno" target="_blank" rel="noreferrer" href={`https://wa.me/${fone.startsWith("55") ? fone : "55" + fone}`}>Abrir conversa no WhatsApp</a></p>}
-              <div className="rolagem"><table data-relatorio={`Extrato: ${nomes[e.cliente_id] ?? "Cliente"}`}>
+              <div className="rolagem"><table className="cartoes" data-relatorio={`Extrato: ${nomes[e.cliente_id] ?? "Cliente"}`}>
                 <thead><tr><th>Data</th><th>Item</th><th>Brinco</th><th className="num">Peso (kg)</th><th className="num">Quantidade</th><th className="num">Preço</th><th className="num">Valor</th><th className="num">Recebido</th><th className="num">Saldo</th></tr></thead>
                 <tbody>
-                  {e.linhas.map((l, n) => <tr key={n}><td>{data(l.data)}</td><td>{l.item}</td><td>{l.brinco}</td><td className="num">{l.peso == null ? "" : l.peso.toLocaleString("pt-BR")}</td><td className="num">{l.qtd}</td><td className="num">{l.preco}</td><td className="num">{reais(l.valor)}</td><td className="num">{l.pago == null ? "" : reais(l.pago)}</td><td className="num">{l.falta == null ? "" : reais(l.falta)}</td></tr>)}
-                  <tr className="total"><td></td><td>Total</td><td></td><td className="num">{soma(e.linhas, (l) => l.peso ?? 0).toLocaleString("pt-BR")}</td><td></td><td></td><td className="num">{reais(e.valor)}</td><td className="num">{reais(e.pago)}</td><td className="num">{reais(e.falta)}</td></tr>
+                  {e.linhas.map((l, n) => <tr key={n}><td data-rotulo="Data">{data(l.data)}</td><td className="titulo-cartao">{l.item}</td><td data-rotulo="Brinco">{l.brinco}</td><td className="num" data-rotulo="Peso (kg)">{l.peso == null ? "" : l.peso.toLocaleString("pt-BR")}</td><td className="num" data-rotulo="Quantidade">{l.qtd}</td><td className="num" data-rotulo="Preço">{l.preco}</td><td className="num" data-rotulo="Valor">{reais(l.valor)}</td><td className="num" data-rotulo="Recebido">{l.pago == null ? "" : reais(l.pago)}</td><td className="num" data-rotulo="Saldo">{l.falta == null ? "" : reais(l.falta)}</td></tr>)}
+                  <tr className="total"><td></td><td className="titulo-cartao">Total</td><td></td><td className="num" data-rotulo="Peso (kg)">{soma(e.linhas, (l) => l.peso ?? 0).toLocaleString("pt-BR")}</td><td></td><td></td><td className="num" data-rotulo="Valor">{reais(e.valor)}</td><td className="num" data-rotulo="Recebido">{reais(e.pago)}</td><td className="num" data-rotulo="Saldo">{reais(e.falta)}</td></tr>
                 </tbody>
               </table></div>
             </div>
