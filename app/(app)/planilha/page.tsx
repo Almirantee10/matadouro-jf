@@ -81,7 +81,7 @@ export default async function Planilha({ searchParams }: { searchParams: Promise
           {!abates.length && <p className="nota vazio">Nenhum abate neste mês.</p>}
         </div>
       </> : <>
-        <p className="nota"><b>{itens.length}</b> itens · <b>{reais(itens.reduce((t, x) => t + Number(x.i.total), 0))}</b></p>
+        <p className="nota"><b>{itens.length}</b> itens · <b>{reais(itens.reduce((t, x) => t + Number(x.i.total), 0))}</b> · <Link href="/vendas">Excluir ou restaurar vendas</Link></p>
         <div className="grade-planilha">
           <table>
             <thead><tr><th>Data</th><th>Cliente</th><th>Item</th><th>Quantidade</th><th>Unidade</th><th>Preço</th><th className="num">Total</th><th>Vencimento</th><th>Recebido</th><th>Observação</th></tr></thead>

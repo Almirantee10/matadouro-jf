@@ -23,7 +23,6 @@ export default async function Casca({ children }: { children: React.ReactNode })
     ...item(pode(p, "abates", "criar"), "Operacional", "/abates/novo", "Lançar abate e venda", "lancar"),
     ...item(pode(p, "abates", "ver"), "Operacional", "/abates", "Lançamentos", "lancamentos"),
     ...item(pode(p, "abates", "ver") || (veFinanceiro(p) && pode(p, "vendas", "ver")), "Operacional", "/planilha", "Planilha", "planilha"),
-    ...item(veFinanceiro(p) && pode(p, "vendas", "ver"), "Operacional", "/vendas", "Vendas", "vendas"),
     ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/receber", "Contas a receber", "receber"),
     ...item(veFinanceiro(p) && pode(p, "financeiro", "ver"), "Financeiro", "/extrato", "Histórico do cliente", "extrato"),
     ...item(pode(p, "clientes", "ver"), "Cadastros", "/clientes", "Cadastro de clientes", "cadastro"),

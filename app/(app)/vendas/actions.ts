@@ -20,7 +20,7 @@ export async function salvarVenda(v: { id: string | null; cliente: string; data:
   if (error) return { erro: "Não foi possível salvar. Confira os dados e sua permissão." };
   revalidatePath("/", "layout");
   if (outra) return { ok: "Venda salva." };
-  redirect("/vendas?ok=Venda salva.");
+  redirect("/planilha?aba=vendas&ok=Venda salva.");
 }
 
 async function marcar(id: string, excluido_em: string | null) {
