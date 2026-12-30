@@ -172,7 +172,11 @@ export function Grafico({ titulo, nota, rotulos, series: todas, tipos, formato =
         <div className="acoes sem-impressao">
           {tipos.length > 1 && <select className="curto" aria-label={`Formato de ${titulo}`} value={tipo} onChange={(e) => { setTipo(e.target.value as Tipo); setPonto(null); }}>{tipos.map((t) => <option key={t} value={t}>{NOMES[t]}</option>)}</select>}
           {exportar && temDados && <button type="button" className="claro pequeno" onClick={baixar}>Baixar</button>}
-          {temDados && <button type="button" className={cheio ? "pequeno" : "claro pequeno"} onClick={() => setCheio(!cheio)}>{cheio ? "✕ Fechar" : "⤢ Ampliar"}</button>}
+          {temDados && <button type="button" className={cheio ? "pequeno" : "claro pequeno"} onClick={(e) => {
+            // O gráfico ampliado cresce a partir de onde foi tocado.
+            if (!cheio && e.clientX) document.documentElement.style.setProperty("--toque", `${e.clientX}px ${e.clientY}px`);
+            setCheio(!cheio);
+          }}>{cheio ? "✕ Fechar" : "⤢ Ampliar"}</button>}
         </div>
       </div>
       {todas.length > 1 && !["tabela", "rosca", "calor"].includes(tipo) && (

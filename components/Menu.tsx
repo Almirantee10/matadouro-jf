@@ -35,7 +35,7 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
         <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
       </div>
-      {aberto && <button type="button" className="menu-fundo" aria-label="Fechar menu" onClick={() => setAberto(false)} />}
+      <button type="button" className="menu-fundo" aria-label="Fechar menu" tabIndex={aberto ? 0 : -1} aria-hidden={!aberto} onClick={() => setAberto(false)} />
       <div className="menu-itens" onClick={(e) => { if ((e.target as Element).closest("a")) setAberto(false); }}>
         {grupos.map((g) => (
           <div key={g} className="menu-grupo">
@@ -55,6 +55,8 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
         <button type="button" className="so-computador" onClick={alternar} title={recolhido ? "Expandir menu" : "Recolher menu"} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}><PanelLeft size={18} aria-hidden /><span>Recolher</span></button>
         <p className="rodape">{ate && <>Dados até<br /><b>{ate}</b><br /><br /></>}{nome}<br />Desenvolvido por No Negócio</p>
       </div>
+      {/* Atalho do que mais se faz, perto do polegar. */}
+      {itens.filter((i) => i.icone === "lancar" && i.href !== atual).map((i) => <Link key="atalho" className="atalho-lancar" href={i.href}><PlusCircle size={20} aria-hidden />Lançar</Link>)}
     </nav>
   );
 }
