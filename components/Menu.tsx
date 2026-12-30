@@ -1,10 +1,10 @@
 "use client";
-import { Beef, ChartColumn, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, ShoppingCart, Table2, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, CreditCard, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, ShoppingCart, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark };
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, vendas: ShoppingCart, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark, assinatura: CreditCard };
 export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES };
 
 export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: string; ate?: string; sair: () => Promise<void> }) {

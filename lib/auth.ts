@@ -1,6 +1,8 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { assinatura } from "./asaas";
+import { bloqueia } from "./assinatura";
 import { servidor } from "./supabase";
 import { paginaInicial, pode, type Acao, type Modulo, type Perfil } from "./permissoes";
 
@@ -17,7 +19,14 @@ export async function exigir(modulo?: Modulo, acao: Acao = "ver") {
   if (!p?.ativo) redirect("/entrar?bloqueado=1");
   if (p.trocar_senha) redirect("/primeiro-acesso");
   if (modulo && !pode(p, modulo, acao)) redirect(paginaInicial(p));
+  // Assinatura vencida: o sistema fica só para consulta.
+  if (modulo && acao !== "ver" && acao !== "exportar") await exigirAssinatura();
   return p;
+}
+
+export async function exigirAssinatura() {
+  const a = await assinatura();
+  if (a && bloqueia(a.situacao)) redirect("/assinatura");
 }
 
 export async function exigirAdmin() {

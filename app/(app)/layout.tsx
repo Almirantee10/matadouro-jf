@@ -3,6 +3,8 @@ import { Aviso } from "@/components/Aviso";
 import { Relatorio } from "@/components/Relatorio";
 import { Menu, type ItemMenu } from "@/components/Menu";
 import { exigir } from "@/lib/auth";
+import { assinatura } from "@/lib/asaas";
+import { AvisoAssinatura } from "@/components/AvisoAssinatura";
 import { data, hoje } from "@/lib/format";
 import { servidor } from "@/lib/supabase";
 import { pode, veFinanceiro } from "@/lib/permissoes";
@@ -31,7 +33,9 @@ export default async function Casca({ children }: { children: React.ReactNode })
     ...item(admin, "Gerenciamento", "/usuarios", "Usuários", "usuarios"),
     ...item(admin, "Gerenciamento", "/importar", "Importar planilha", "importar"),
     ...item(admin, "Gerenciamento", "/historico", "Histórico", "historico"),
+    ...item(admin, "Gerenciamento", "/assinatura", "Assinatura", "assinatura"),
   ];
+  const conta = await assinatura();
   const sb = await servidor();
   const { data: ultimo } = await sb.from("abates").select("data").is("excluido_em", null).order("data", { ascending: false }).limit(1);
   return (
@@ -43,6 +47,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
           <img src="/logo-impressao.png" alt="Grupo JF" width={200} height={152} />
           <div><b>Matadouro JF</b><span>Grupo JF · Emitido em {data(hoje())}</span></div>
         </header>
+        {conta && conta.situacao !== "ativa" && conta.situacao !== "cancelada" && <AvisoAssinatura conta={conta} admin={admin} />}
         <Relatorio modulos={(["painel", "abates", "vendas", "financeiro", "clientes"] as const).filter((m) => pode(p, m, "exportar"))} admin={admin} whatsapp={p.whatsapp ?? ""} />
         {children}
       </main>
