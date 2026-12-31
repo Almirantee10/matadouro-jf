@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
 import { Comparativo } from "@/components/Comparativo";
+import { Expansivel } from "@/components/Expansivel";
 import { Grafico } from "@/components/Grafico";
 import { listarVendas } from "@/lib/dados";
 import { data, numero, reais } from "@/lib/format";
@@ -31,8 +32,7 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
   const tabela = (titulo: string, l: typeof itens, comProduto = false) => {
     const ord = [...l].sort((a, b) => a.d.localeCompare(b.d));
     return (
-      <section className="cartao">
-        <h2>{titulo}</h2>
+      <Expansivel titulo={titulo}>
         <div className="rolagem"><table>
           <thead><tr><th>{comProduto ? "Data" : "Carregamento"}</th>{comProduto && <th>Produto</th>}<th className="num">Quantidade</th><th className="num">Preço</th><th className="num">Total</th></tr></thead>
           <tbody>
@@ -41,7 +41,7 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
           </tbody>
         </table></div>
         {!ord.length && <p className="nota">Nenhum lançamento no período.</p>}
-      </section>
+      </Expansivel>
     );
   };
 
@@ -68,8 +68,7 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
         {tabela("Sangria", de("Sangria"))}
         {tabela("Couros", couros)}
         {tabela("Porco, banha e outros", outros, true)}
-        <section className="cartao">
-          <h2>Últimos lançamentos</h2>
+        <Expansivel titulo="Últimos lançamentos">
           <div className="rolagem"><table>
             <thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th className="num">Total</th></tr></thead>
             <tbody>{ultimas.map((v) => (
@@ -86,7 +85,7 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
             <span className="nota">Página {pagUlt} de {paginasUlt}</span>
             {pagUlt < paginasUlt && <Link className="botao claro pequeno" href={linkUlt(pagUlt + 1)}>Próxima</Link>}
           </div>}
-        </section>
+        </Expansivel>
       </div>
       <Grafico titulo="Participação no total" nota={`Quanto cada um representa de ${reais(soma(itens))}`} rotulos={partes.map((x) => x[0])} cores={partes.map((_, i) => CORES[i])}
         series={[{ nome: "Vendas", cor: CORES[0], v: partes.map((x) => x[1]) }]} formato="reais" exportar={exportar} tipos={["pizza", "rosca", "horizontal", "tabela"]} />

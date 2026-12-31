@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
 import { Comparativo } from "@/components/Comparativo";
+import { Expansivel } from "@/components/Expansivel";
 import { Grafico } from "@/components/Grafico";
 import { numero, reais } from "@/lib/format";
 import { agrupar, CINZA, CORES, DIAS, diaSemana } from "@/lib/graficos";
@@ -49,8 +50,7 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
         <Grafico titulo="Animais abatidos por mês" rotulos={rotulos} series={serie("Animais", porMes)} exportar={exportar} tipos={["barras", "tabela"]} />
         <Grafico titulo="Abates por dia da semana" rotulos={DIAS} series={serie("Animais", agrupar(abates, 7, (a) => diaSemana(a.data)).map(animais))} exportar={exportar} tipos={["barras", "tabela"]} />
         <Grafico titulo="Distribuição de peso" nota="Animais inteiros por faixa de peso, em kg" rotulos={PESOS} series={serie("Animais", agrupar(inteiros, PESOS.length, (a) => faixaDe(Number(a.peso_kg))).map((g) => g.length))} exportar={exportar} tipos={["barras", "tabela"]} />
-        <section className="cartao">
-          <h2>Últimos lançamentos</h2>
+        <Expansivel titulo="Últimos lançamentos">
           <div className="rolagem"><table>
             <thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th className="num">Peso</th>{fin && <><th className="num">@</th><th className="num">Valor</th></>}</tr></thead>
             <tbody>{ultimos.map((a) => {
@@ -70,10 +70,9 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
             <span className="nota">Página {pagUlt} de {paginasUlt}</span>
             {pagUlt < paginasUlt && <Link className="botao claro pequeno" href={linkUlt(pagUlt + 1)}>Próxima</Link>}
           </div>}
-        </section>
+        </Expansivel>
         {clientesComAbate.map((c) => (
-          <section className="cartao" key={c.id}>
-            <h2>{c.nome}</h2>
+          <Expansivel titulo={c.nome} key={c.id}>
             <div className="rolagem"><table>
               <thead><tr><th>Data</th><th>Tipo</th><th className="num">Peso</th>{fin && <><th className="num">@</th><th className="num">Valor</th></>}</tr></thead>
               <tbody>
@@ -91,7 +90,7 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
                   {fin && <><td /><td className="num"><b>{reais(c.lista.reduce((t, a) => t + Number(a.abate_valores?.valor ?? 0), 0))}</b></td></>}</tr>
               </tbody>
             </table></div>
-          </section>
+          </Expansivel>
         ))}
       </div>
     </>

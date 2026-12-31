@@ -35,6 +35,14 @@ main { padding: 24px; display: grid; gap: 18px; align-content: start; }
 .topo { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
 .acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cartao { background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.expansivel > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.expansivel > summary::-webkit-details-marker { display: none; }
+.expansivel > summary h2 { margin: 0; }
+.expansivel > summary .seta { margin-left: auto; transition: rotate .15s ease; }
+.expansivel[open] > summary .seta { rotate: 180deg; }
+.expansivel > summary .aberta, .expansivel[open] > summary .fechada { display: none; }
+.expansivel[open] > summary .aberta { display: inline; }
+.expansivel > .conteudo { display: grid; gap: 12px; }
 .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); align-items: end; }
 .duas { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
 .kpi { font-size: 1.45rem; font-weight: 700; color: var(--texto); }
