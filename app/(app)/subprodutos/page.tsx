@@ -22,6 +22,22 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
   const rotulos = faixas.map((f) => f.rotulo);
   const grafico = (titulo: string, nota: string, l: typeof itens, f: (l: typeof itens) => number, formato: "kg" | "reais" | "numero") =>
     <Grafico titulo={titulo} nota={nota} rotulos={rotulos} series={[{ nome: titulo, cor: CORES[0], v: porFaixa(l, (i) => i.d, f) }]} formato={formato} exportar={exportar} tipos={["barras", "tabela"]} />;
+  const tabela = (titulo: string, l: typeof itens, comProduto = false) => {
+    const ord = [...l].sort((a, b) => a.d.localeCompare(b.d));
+    return (
+      <section className="cartao">
+        <h2>{titulo}</h2>
+        <div className="rolagem"><table>
+          <thead><tr><th>{comProduto ? "Data" : "Carregamento"}</th>{comProduto && <th>Produto</th>}<th className="num">Quantidade</th><th className="num">Preço</th><th className="num">Total</th></tr></thead>
+          <tbody>
+            {ord.map((i, n) => <tr key={n}><td>{data(i.d)}</td>{comProduto && <td>{i.produto}</td>}<td className="num">{numero(i.q)}</td><td className="num">{reais(i.q ? i.total / i.q : 0)}</td><td className="num">{reais(i.total)}</td></tr>)}
+            <tr><td><b>Total</b></td>{comProduto && <td />}<td className="num"><b>{numero(quanto(ord))}</b></td><td /><td className="num"><b>{reais(soma(ord))}</b></td></tr>
+          </tbody>
+        </table></div>
+        {!ord.length && <p className="nota">Nenhum lançamento no período.</p>}
+      </section>
+    );
+  };
 
   const partes = [["Buchada", soma(de("Buchada"))], ["Carne de dentro", soma(de("Carne de dentro"))], ["Porco, banha e outros", soma(outros)], ["Couros", soma(couros)], ["Sangria", soma(de("Sangria"))]] as const;
 
@@ -41,15 +57,11 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
         {grafico("Buchada", "Quilos por mês", de("Buchada"), quanto, "kg")}
         {grafico("Carne de dentro", "Quilos por mês", de("Carne de dentro"), quanto, "kg")}
         {grafico("Porco, banha e outros", "Vendas por mês", outros, soma, "reais")}
-        <section className="cartao">
-          <h2>Couros</h2>
-          <div className="rolagem"><table>
-            <thead><tr><th>Carregamento</th><th className="num">Peças</th><th className="num">Preço</th><th className="num">Total</th></tr></thead>
-            <tbody>{couros.map((i, n) => <tr key={n}><td>{data(i.d)}</td><td className="num">{numero(i.q)}</td><td className="num">{reais(i.total / i.q)}</td><td className="num">{reais(i.total)}</td></tr>)}
-              <tr><td><b>Total</b></td><td className="num"><b>{numero(quanto(couros))}</b></td><td /><td className="num"><b>{reais(soma(couros))}</b></td></tr>
-            </tbody>
-          </table></div>
-        </section>
+        {tabela("Buchada", de("Buchada"))}
+        {tabela("Carne de dentro", de("Carne de dentro"))}
+        {tabela("Sangria", de("Sangria"))}
+        {tabela("Couros", couros)}
+        {tabela("Porco, banha e outros", outros, true)}
         <section className="cartao">
           <h2>Últimos lançamentos</h2>
           <div className="rolagem"><table>
