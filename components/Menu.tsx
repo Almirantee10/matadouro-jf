@@ -1,10 +1,10 @@
 "use client";
-import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, KeyRound, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, KeyRound, PackagePlus, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark, embreve: Clock, assinatura: CreditCard };
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark, embreve: Clock, assinatura: CreditCard, lancarsub: PackagePlus };
 // Cada área do grupo fica recolhida no menu até ser tocada.
 const AREAS = [["matadouro", "Matadouro JF", Beef], ["acougue", "Açougue JF", Store], ["fazenda", "Fazenda JF", Tractor]] as const;
 export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES; area?: "acougue" | "fazenda" | "geral" };
