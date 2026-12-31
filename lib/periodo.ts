@@ -47,6 +47,8 @@ export function periodo(s: { periodo?: string; de?: string; ate?: string; anos?:
   return de(ano, hoje, { de: mesesAtras(ano, 12), ate: mesesAtras(hoje, 12) });
 }
 
+export const somarMeses = (d: string, n: number) => mesesAtras(d, -n);
+
 export const dentro = (d: string, i: Intervalo & { anos?: string[] }) => d >= i.de && d <= i.ate && (!i.anos || i.anos.includes(d.slice(0, 4)));
 
 /** Em "todos os anos" ou "escolher anos", fecha o intervalo nos anos que têm lançamento. */

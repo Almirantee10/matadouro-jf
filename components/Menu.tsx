@@ -1,13 +1,13 @@
 "use client";
-import { Beef, ChartColumn, ChevronDown, Clock, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark, embreve: Clock };
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark, embreve: Clock, assinatura: CreditCard };
 // Cada área do grupo fica recolhida no menu até ser tocada.
 const AREAS = [["matadouro", "Matadouro JF", Beef], ["acougue", "Açougue JF", Store], ["fazenda", "Fazenda JF", Tractor]] as const;
-export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES; area?: "acougue" | "fazenda" };
+export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES; area?: "acougue" | "fazenda" | "geral" };
 
 export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: string; ate?: string; sair: () => Promise<void> }) {
   const atual = usePathname();
@@ -61,6 +61,7 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
             </details>
           );
         })}
+        {itens.filter((i) => i.area === "geral").map(link)}
         <form action={sair}><button title="Sair"><LogOut size={18} aria-hidden /><span>Sair</span></button></form>
         <button type="button" className="so-computador" onClick={alternar} title={recolhido ? "Expandir menu" : "Recolher menu"} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}><PanelLeft size={18} aria-hidden /><span>Recolher</span></button>
         <p className="rodape">{ate && <>Dados até<br /><b>{ate}</b><br /><br /></>}{nome}<br />Desenvolvido por No Negócio</p>
