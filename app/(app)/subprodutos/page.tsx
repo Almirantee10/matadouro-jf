@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
 import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
@@ -8,12 +9,17 @@ import { painel, type Busca } from "@/lib/painel";
 import { dentro } from "@/lib/periodo";
 
 const PRINCIPAIS = ["Buchada", "Carne de dentro", "Couro", "Sangria"];
+const POR_PAGINA = 10;
 
 export default async function Subprodutos({ searchParams }: { searchParams: Promise<Busca> }) {
   const { s, per, clientes, faixas, porFaixa, texto, exportar } = await painel(searchParams, "ano", true);
   const vendas = (await listarVendas({ de: per.de, ate: per.ate, cliente: s.cliente })).filter((v) => dentro(v.data, per));
   const itens = vendas.flatMap((v) => v.venda_itens.map((i) => ({ d: v.data, produto: i.produto, q: Number(i.quantidade), total: Number(i.total) })));
-  const ultimas = [...vendas].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
+  const vendasOrdenadas = [...vendas].sort((a, b) => b.data.localeCompare(a.data));
+  const paginasUlt = Math.max(1, Math.ceil(vendasOrdenadas.length / POR_PAGINA));
+  const pagUlt = Math.min(paginasUlt, Math.max(1, Number(s.ultimasPag) || 1));
+  const ultimas = vendasOrdenadas.slice((pagUlt - 1) * POR_PAGINA, pagUlt * POR_PAGINA);
+  const linkUlt = (n: number) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(s).filter(([, v]) => v) as [string, string][]), ultimasPag: String(n) })}`;
   const de = (p: string) => itens.filter((i) => i.produto === p);
   const soma = (l: typeof itens) => l.reduce((t, i) => t + i.total, 0);
   const quanto = (l: typeof itens) => l.reduce((t, i) => t + i.q, 0);
@@ -75,6 +81,11 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
             ))}</tbody>
           </table></div>
           {!ultimas.length && <p className="nota">Nenhum lançamento no período.</p>}
+          {paginasUlt > 1 && <div className="acoes">
+            {pagUlt > 1 && <Link className="botao claro pequeno" href={linkUlt(pagUlt - 1)}>Anterior</Link>}
+            <span className="nota">Página {pagUlt} de {paginasUlt}</span>
+            {pagUlt < paginasUlt && <Link className="botao claro pequeno" href={linkUlt(pagUlt + 1)}>Próxima</Link>}
+          </div>}
         </section>
       </div>
       <Grafico titulo="Participação no total" nota={`Quanto cada um representa de ${reais(soma(itens))}`} rotulos={partes.map((x) => x[0])} cores={partes.map((_, i) => CORES[i])}

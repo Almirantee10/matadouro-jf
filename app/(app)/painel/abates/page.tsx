@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
 import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
@@ -7,6 +8,7 @@ import { kg, painel, qtd, type Busca } from "@/lib/painel";
 import { animais } from "@/lib/planilha";
 
 const PESOS = ["até 175", "175", "200", "225", "250", "275", "300", "325+"];
+const POR_PAGINA = 10;
 const faixaDe = (p: number) => (p < 175 ? 0 : Math.min(7, Math.floor((p - 175) / 25) + 1));
 const serie = (nome: string, v: number[]) => [{ nome, cor: CORES[0], v }];
 
@@ -19,7 +21,11 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
   const inteiros = abates.filter((a) => a.parte !== "banda");
   const nomes = new Map(clientes.map((c) => [c.id, c.nome]));
   const rotulos = faixas.map((f) => f.rotulo);
-  const ultimos = [...abates].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
+  const todosOrdenados = [...abates].sort((a, b) => b.data.localeCompare(a.data));
+  const paginasUlt = Math.max(1, Math.ceil(todosOrdenados.length / POR_PAGINA));
+  const pagUlt = Math.min(paginasUlt, Math.max(1, Number(s.ultimosPag) || 1));
+  const ultimos = todosOrdenados.slice((pagUlt - 1) * POR_PAGINA, pagUlt * POR_PAGINA);
+  const linkUlt = (n2: number) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(s).filter(([, v]) => v) as [string, string][]), ultimosPag: String(n2) })}`;
   const porCliente = new Map<string, typeof abates>();
   for (const a of abates) porCliente.set(a.cliente_id, [...(porCliente.get(a.cliente_id) ?? []), a]);
   const clientesComAbate = [...porCliente.entries()]
@@ -59,6 +65,11 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
               );
             })}</tbody>
           </table></div>
+          {paginasUlt > 1 && <div className="acoes">
+            {pagUlt > 1 && <Link className="botao claro pequeno" href={linkUlt(pagUlt - 1)}>Anterior</Link>}
+            <span className="nota">Página {pagUlt} de {paginasUlt}</span>
+            {pagUlt < paginasUlt && <Link className="botao claro pequeno" href={linkUlt(pagUlt + 1)}>Próxima</Link>}
+          </div>}
         </section>
         {clientesComAbate.map((c) => (
           <section className="cartao" key={c.id}>
