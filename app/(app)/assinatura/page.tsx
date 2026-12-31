@@ -12,7 +12,7 @@ export default async function Assinatura() {
   const p = await exigir();
   const admin = p.nivel === "administrador";
   await ajustarPreco();
-  const a = await assinatura();
+  const a = await assinatura(true);
 
   if (!a) return (
     <>

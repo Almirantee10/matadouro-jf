@@ -8,7 +8,7 @@ import { hoje } from "./format";
 export const cobrancaLigada = () => !!process.env.ASAAS_API_KEY;
 const REFERENCIA = "matadouro-jf";
 
-async function asaas<T>(caminho: string, init: RequestInit & { next?: { revalidate: number; tags: string[] } } = {}): Promise<T> {
+async function asaas<T>(caminho: string, init: RequestInit & { next?: { revalidate?: number; tags?: string[] } } = {}): Promise<T> {
   const r = await fetch(`${process.env.ASAAS_URL || "https://api.asaas.com/v3"}${caminho}`, {
     ...init, signal: AbortSignal.timeout(8000),
     headers: { access_token: process.env.ASAAS_API_KEY!, "content-type": "application/json", "user-agent": "painel-assinatura" },
@@ -17,30 +17,37 @@ async function asaas<T>(caminho: string, init: RequestInit & { next?: { revalida
   if (!r.ok) throw new Error(corpo?.errors?.[0]?.description ?? `Asaas respondeu ${r.status}`);
   return corpo as T;
 }
-const ler = <T>(caminho: string) => asaas<{ data: T[] }>(caminho, { next: { revalidate: 300, tags: ["asaas"] } }).then((r) => r.data);
+// `agora`: pergunta ao Asaas na hora, sem usar a resposta guardada.
+const ler = <T>(caminho: string, agora = true) => asaas<{ data: T[] }>(caminho, agora ? { cache: "no-store" } : { next: { revalidate: 300, tags: ["asaas"] } }).then((r) => r.data);
 
 type Cliente = { id: string; dateCreated: string; deleted?: boolean };
 type Assinatura = { id: string; status: string; value: number; nextDueDate: string; deleted?: boolean };
 
-async function consultar() {
-  const cliente = (await ler<Cliente>(`/customers?externalReference=${REFERENCIA}&limit=10`)).find((c) => !c.deleted);
+async function consultar(agora = true) {
+  const cliente = (await ler<Cliente>(`/customers?externalReference=${REFERENCIA}&limit=10`, agora)).find((c) => !c.deleted);
   if (!cliente) return { cliente: null, ativas: [] as Assinatura[], pagamentos: [] as Pagamento[] };
   const [assinaturas, pagamentos] = await Promise.all([
-    ler<Assinatura>(`/subscriptions?customer=${cliente.id}&limit=20`),
-    ler<Pagamento>(`/payments?customer=${cliente.id}&limit=100`),
+    ler<Assinatura>(`/subscriptions?customer=${cliente.id}&limit=20`, agora),
+    ler<Pagamento>(`/payments?customer=${cliente.id}&limit=100`, agora),
   ]);
   return { cliente, ativas: assinaturas.filter((a) => !a.deleted && a.status === "ACTIVE"), pagamentos: pagamentos.filter((p) => !p.deleted) };
 }
 
 export type Conta = Estado & { pagamentos: Pagamento[]; ativa: boolean; inicio: string | null };
 
+async function situacao(agora: boolean): Promise<Conta> {
+  const { cliente, ativas, pagamentos } = await consultar(agora);
+  const inicio = cliente?.dateCreated ?? null;
+  return { ...estado(hoje(), inicio, ativas.length > 0, pagamentos), pagamentos, ativa: ativas.length > 0, inicio };
+}
+
 /** Situação atual. Se o Asaas não responder, devolve null e o sistema segue liberado. */
-export const assinatura = cache(async (): Promise<Conta | null> => {
+export const assinatura = cache(async (agora: boolean = false): Promise<Conta | null> => {
   if (!cobrancaLigada()) return null;
   try {
-    const { cliente, ativas, pagamentos } = await consultar();
-    const inicio = cliente?.dateCreated ?? null;
-    return { ...estado(hoje(), inicio, ativas.length > 0, pagamentos), pagamentos, ativa: ativas.length > 0, inicio };
+    const guardada = agora ? null : await situacao(false);
+    // Só a resposta "ativa" pode vir guardada: quem acabou de pagar é liberado na hora.
+    return guardada?.situacao === "ativa" ? guardada : await situacao(true);
   } catch (e) {
     console.error("assinatura", (e as Error).message);
     return null;
