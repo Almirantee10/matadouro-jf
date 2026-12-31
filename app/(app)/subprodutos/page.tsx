@@ -11,8 +11,9 @@ const PRINCIPAIS = ["Buchada", "Carne de dentro", "Couro", "Sangria"];
 
 export default async function Subprodutos({ searchParams }: { searchParams: Promise<Busca> }) {
   const { s, per, clientes, faixas, porFaixa, texto, exportar } = await painel(searchParams, "ano", true);
-  const itens = (await listarVendas({ de: per.de, ate: per.ate, cliente: s.cliente })).filter((v) => dentro(v.data, per))
-    .flatMap((v) => v.venda_itens.map((i) => ({ d: v.data, produto: i.produto, q: Number(i.quantidade), total: Number(i.total) })));
+  const vendas = (await listarVendas({ de: per.de, ate: per.ate, cliente: s.cliente })).filter((v) => dentro(v.data, per));
+  const itens = vendas.flatMap((v) => v.venda_itens.map((i) => ({ d: v.data, produto: i.produto, q: Number(i.quantidade), total: Number(i.total) })));
+  const ultimas = [...vendas].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
   const de = (p: string) => itens.filter((i) => i.produto === p);
   const soma = (l: typeof itens) => l.reduce((t, i) => t + i.total, 0);
   const quanto = (l: typeof itens) => l.reduce((t, i) => t + i.q, 0);
@@ -48,6 +49,20 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
               <tr><td><b>Total</b></td><td className="num"><b>{numero(quanto(couros))}</b></td><td /><td className="num"><b>{reais(soma(couros))}</b></td></tr>
             </tbody>
           </table></div>
+        </section>
+        <section className="cartao">
+          <h2>Últimos lançamentos</h2>
+          <div className="rolagem"><table>
+            <thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th className="num">Total</th></tr></thead>
+            <tbody>{ultimas.map((v) => (
+              <tr key={v.id}>
+                <td>{data(v.data)}</td><td>{v.clientes?.nome}</td>
+                <td>{v.venda_itens.map((i) => i.produto).join(", ")}</td>
+                <td className="num">{reais(v.venda_itens.reduce((t, i) => t + Number(i.total), 0))}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          {!ultimas.length && <p className="nota">Nenhum lançamento no período.</p>}
         </section>
       </div>
       <Grafico titulo="Participação no total" nota={`Quanto cada um representa de ${reais(soma(itens))}`} rotulos={partes.map((x) => x[0])} cores={partes.map((_, i) => CORES[i])}
