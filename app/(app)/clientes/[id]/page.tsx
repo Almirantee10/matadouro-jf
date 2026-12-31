@@ -48,7 +48,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
   const kg = abates.reduce((n, a) => n + Number(a.peso_kg), 0);
   const contasAtivas = contas.filter((c) => c.ativa).map((c) => c.nome);
   const fone = String(cliente.telefone ?? "").replace(/\D/g, "");
-  const cobranca = `Olá! Segue o resumo da sua conta no Matadouro JF: em aberto ${reais(r.falta)}${r.vencido ? `, sendo ${reais(r.vencido)} vencido` : ""}.`;
+  const cobranca = `Olá! Segue o resumo da sua conta no Grupo JF: em aberto ${reais(r.falta)}${r.vencido ? `, sendo ${reais(r.vencido)} vencido` : ""}.`;
 
   return (
     <>

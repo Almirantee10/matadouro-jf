@@ -1,11 +1,13 @@
 "use client";
-import { Beef, ChartColumn, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, ChevronDown, Clock, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark };
-export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES };
+const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCircle, abates: Beef, preco: CircleDollarSign, acertos: Scale, subprodutos: Package, lancamentos: List, cadastro: Contact, planilha: Table2, receber: HandCoins, clientes: Users, usuarios: UserCog, importar: FileUp, historico: History, extrato: ReceiptText, contas: Landmark, embreve: Clock };
+// Cada área do grupo fica recolhida no menu até ser tocada.
+const AREAS = [["matadouro", "Matadouro JF", Beef], ["acougue", "Açougue JF", Store], ["fazenda", "Fazenda JF", Tractor]] as const;
+export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES; area?: "acougue" | "fazenda" };
 
 export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: string; ate?: string; sair: () => Promise<void> }) {
   const atual = usePathname();
@@ -25,32 +27,40 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
   }, [atual, busca]);
 
   const alternar = () => { localStorage.setItem("menu", recolhido ? "aberto" : "recolhido"); setRecolhido(!recolhido); };
-  const grupos = [...new Set(itens.map((i) => i.grupo))];
+  const link = (i: ItemMenu) => {
+    const Icone = ICONES[i.icone];
+    return (
+      <Link key={i.href} href={i.href} title={i.nome} aria-current={i.href === ativo ? "page" : undefined}
+        onClick={(e) => { const f = sessionStorage.getItem(`filtros:${i.href}`); if (f && !e.metaKey && !e.ctrlKey && !e.defaultPrevented) { e.preventDefault(); rota.push(`${i.href}?${f}`); } }}>
+        <Icone size={18} aria-hidden /><span>{i.nome}</span>
+      </Link>
+    );
+  };
 
   return (
     <nav className={["menu", aberto && "aberto", recolhido && "recolhido"].filter(Boolean).join(" ")} aria-label="Menu principal">
       <div className="menu-topo">
         <img src="/logo.webp" alt="Grupo JF" width={340} height={258} />
-        <div className="marca"><b>Matadouro JF</b><span>Painel de Abates</span></div>
+        <div className="marca"><b>Grupo JF</b></div>
         <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
       </div>
       <button type="button" className="menu-fundo" aria-label="Fechar menu" tabIndex={aberto ? 0 : -1} aria-hidden={!aberto} onClick={() => setAberto(false)} />
       <div className="menu-itens" onClick={(e) => { if ((e.target as Element).closest("a")) setAberto(false); }}>
-        {grupos.map((g) => (
-          <div key={g} className="menu-grupo">
-            <p>{g}</p>
-            {itens.filter((i) => i.grupo === g).map((i) => {
-              const Icone = ICONES[i.icone];
-              return (
-                <Link key={i.href} href={i.href} title={i.nome} aria-current={i.href === ativo ? "page" : undefined}
-                  onClick={(e) => { const f = sessionStorage.getItem(`filtros:${i.href}`); if (f && !e.metaKey && !e.ctrlKey && !e.defaultPrevented) { e.preventDefault(); rota.push(`${i.href}?${f}`); } }}>
-                  <Icone size={18} aria-hidden /><span>{i.nome}</span>
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+        {AREAS.map(([area, titulo, Icone]) => {
+          const daArea = itens.filter((i) => (i.area ?? "matadouro") === area);
+          return (
+            <details key={area} className="menu-area">
+              <summary title={titulo}><Icone size={18} aria-hidden /><span>{titulo}</span><ChevronDown className="seta" size={16} aria-hidden /></summary>
+              {[...new Set(daArea.map((i) => i.grupo))].map((g) => (
+                <div key={g} className="menu-grupo">
+                  {g && <p>{g}</p>}
+                  {daArea.filter((i) => i.grupo === g).map(link)}
+                </div>
+              ))}
+            </details>
+          );
+        })}
         <form action={sair}><button title="Sair"><LogOut size={18} aria-hidden /><span>Sair</span></button></form>
         <button type="button" className="so-computador" onClick={alternar} title={recolhido ? "Expandir menu" : "Recolher menu"} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}><PanelLeft size={18} aria-hidden /><span>Recolher</span></button>
         <p className="rodape">{ate && <>Dados até<br /><b>{ate}</b><br /><br /></>}{nome}<br />Desenvolvido por No Negócio</p>

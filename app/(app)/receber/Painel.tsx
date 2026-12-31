@@ -228,7 +228,7 @@ function Gaveta({ conta, nome, fechar, hoje, podeReceber, telefone, saldoCliente
     return () => { window.removeEventListener("keydown", tecla); document.body.style.overflow = ""; };
   });
   const fone = telefone.replace(/\D/g, "");
-  const texto = `Olá! Segue o resumo da sua conta no Matadouro JF (${conta.referencia}): total em aberto de ${reais(conta.falta)}.`;
+  const texto = `Olá! Segue o resumo da sua conta no Grupo JF (${conta.referencia}): total em aberto de ${reais(conta.falta)}.`;
   return (
     <div className="fundo-gaveta" onClick={(e) => e.target === e.currentTarget && sair()}>
       <aside className="gaveta" role="dialog" aria-modal="true" aria-label={`${nome}, ${conta.referencia}`}>

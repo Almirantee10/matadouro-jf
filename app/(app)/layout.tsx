@@ -30,6 +30,8 @@ export default async function Casca({ children }: { children: React.ReactNode })
     ...item(admin, "Gerenciamento", "/usuarios", "Usuários", "usuarios"),
     ...item(admin, "Gerenciamento", "/importar", "Importar planilha", "importar"),
     ...item(admin, "Gerenciamento", "/historico", "Histórico", "historico"),
+    { area: "acougue", grupo: "", href: "/acougue", nome: "Em breve", icone: "embreve" },
+    { area: "fazenda", grupo: "", href: "/fazenda", nome: "Em breve", icone: "embreve" },
   ];
   const sb = await servidor();
   const { data: ultimo } = await sb.from("abates").select("data").is("excluido_em", null).order("data", { ascending: false }).limit(1);
@@ -40,7 +42,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
       <main id="conteudo">
         <header className="timbre">
           <img src="/logo-impressao.png" alt="Grupo JF" width={200} height={152} />
-          <div><b>Matadouro JF</b><span>Grupo JF · Emitido em {data(hoje())}</span></div>
+          <div><b>Grupo JF</b><span>Emitido em {data(hoje())}</span></div>
         </header>
         <Relatorio modulos={(["painel", "abates", "vendas", "financeiro", "clientes"] as const).filter((m) => pode(p, m, "exportar"))} admin={admin} whatsapp={p.whatsapp ?? ""} />
         {children}

@@ -7,7 +7,7 @@ import { data, hoje } from "@/lib/format";
 import { lerTela, paraPlanilha, pdf, resumoTexto } from "@/lib/relatorio";
 
 /** Telas de formulário não têm relatório. */
-const SEM = /^\/(abates\/.+|vendas\/.+|importar|usuarios)$/;
+const SEM = /^\/(abates\/.+|vendas\/.+|importar|usuarios|acougue|fazenda)$/;
 const modulo = (c: string) => (/^\/(receber|extrato|contas|clientes\/.+)/.test(c) ? "financeiro" : c.startsWith("/clientes") ? "clientes" : /^\/(abates|planilha)/.test(c) ? "abates" : c.startsWith("/vendas") ? "vendas" : c === "/historico" ? "admin" : "painel");
 
 export function Relatorio({ modulos, admin, whatsapp }: { modulos: string[]; admin: boolean; whatsapp: string }) {

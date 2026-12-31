@@ -81,8 +81,8 @@ export async function pdf(r: Relatorio, emitido: string): Promise<Blob> {
   doc.setFillColor("#2E1419").rect(10, 8, w - 20, 24, "F");
   doc.setFillColor("#A83240").rect(10, 32, w - 20, 1.4, "F");
   doc.addImage(`data:image/png;base64,${LOGO_PNG}`, "PNG", 13, 10, 26, 19.8);
-  doc.setTextColor("#FFFFFF").setFontSize(16).text("Matadouro JF", 44, 19);
-  doc.setFontSize(9).text(`Grupo JF · Emitido em ${emitido}`, 44, 26);
+  doc.setTextColor("#FFFFFF").setFontSize(16).text("Grupo JF", 44, 19);
+  doc.setFontSize(9).text(`Emitido em ${emitido}`, 44, 26);
   doc.setTextColor("#A83240").setFontSize(14).text(r.titulo, 10, 42);
   let y = 46;
   if (r.filtros) {
@@ -106,5 +106,5 @@ export async function pdf(r: Relatorio, emitido: string): Promise<Blob> {
 }
 
 /** Resumo curto em texto, para mandar ao WhatsApp cadastrado. */
-export const resumoTexto = (r: Relatorio) => [`*Matadouro JF: ${r.titulo}*`, r.filtros,
+export const resumoTexto = (r: Relatorio) => [`*Grupo JF: ${r.titulo}*`, r.filtros,
   ...(r.resumo.length ? r.resumo : r.blocos.slice(0, 1).flatMap((b) => b.linhas.slice(0, 20).map((l) => [l[0], l.slice(1).join(" · ")]))).map(([a, b]) => `${a}: ${b}`)].filter(Boolean).join("\n");

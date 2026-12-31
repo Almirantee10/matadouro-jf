@@ -405,6 +405,15 @@ input[aria-invalid=true] { border-color: var(--erro); }
 .montagem .nota { margin: 0 0 4px; }
 .montagem .acoes { flex-wrap: wrap; }
 
+.menu-area > summary { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border-radius: 8px; cursor: pointer; list-style: none; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.menu-area > summary::-webkit-details-marker { display: none; }
+.menu-area > summary:hover { background: rgba(255,255,255,.1); }
+.menu-area .seta { margin-left: auto; transition: rotate .15s ease; }
+.menu-area[open] .seta { rotate: 180deg; }
+.menu.recolhido .menu-area > summary { justify-content: center; padding: 8px; }
+.menu.recolhido .seta { display: none; }
+.em-breve { text-align: center; padding: 48px 16px; }
+
 /* Celular: o menu abre como gaveta, só com a largura das opções. */
 .menu .menu-fundo { display: none; }
 @media screen and (max-width: 820px) {
@@ -428,7 +437,7 @@ summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--amare
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 @media screen and (max-width: 820px) {
   body { font-size: 16px; }
-  main button, main .botao, main select, main input:not([type=checkbox]):not([type=radio]), .entrada button, .entrada input, .menu a, .menu-itens button, .menu .so-celular, .escolha summary, .legenda button { min-height: 48px; }
+  main button, main .botao, main select, main input:not([type=checkbox]):not([type=radio]), .entrada button, .entrada input, .menu a, .menu-area > summary, .menu-itens button, .menu .so-celular, .escolha summary, .legenda button { min-height: 48px; }
   .senha button { width: 48px; }
   main button.pequeno, main .botao.pequeno, main .filtros select, .cartao > .topo .acoes select, .cartao > .topo .acoes button.claro { min-height: 44px; }
   /* Com o extrato na tela, ele vem antes dos cartões e gráficos. */

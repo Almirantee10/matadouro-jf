@@ -32,7 +32,7 @@ export async function excel({ titulo, nota, colunas, formatos = [], linhas, mais
   };
 
   const dados: unknown[] = [
-    faixa({ value: "Matadouro JF  ·  Grupo JF", height: 66, backgroundColor: ESCURO, textColor: "#FFFFFF", fontSize: 17, fontWeight: "bold" as const, alignVertical: "center" as const, align: "right" as const }),
+    faixa({ value: "Grupo JF", height: 66, backgroundColor: ESCURO, textColor: "#FFFFFF", fontSize: 17, fontWeight: "bold" as const, alignVertical: "center" as const, align: "right" as const }),
     faixa({ value: titulo, height: 26, textColor: VINHO, fontSize: 14, fontWeight: "bold" as const, alignVertical: "bottom" as const }),
     faixa({ value: `${nota ? `${nota}  ·  ` : ""}Emitido em ${new Date().toLocaleDateString("pt-BR", { timeZone: "America/Maceio" })}`, textColor: "#6B6264" }),
     faixa({ value: "" }),
