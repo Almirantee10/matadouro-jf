@@ -26,7 +26,7 @@ export async function exigir(modulo?: Modulo, acao: Acao = "ver") {
 
 export async function exigirAssinatura() {
   const a = await assinatura();
-  if (a && bloqueia(a.situacao)) redirect("/assinatura");
+  if (a && bloqueia(a)) redirect("/assinatura");
 }
 
 export async function exigirAdmin() {

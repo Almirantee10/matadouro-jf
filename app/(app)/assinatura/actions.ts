@@ -12,7 +12,7 @@ export async function comecarAssinatura(_: Estado, f: FormData): Promise<Estado>
   if (!name || (cpfCnpj.length !== 11 && cpfCnpj.length !== 14)) return { erro: "Informe o nome e um CPF ou CNPJ completo." };
   try { await comecar({ name, cpfCnpj, ...(email && { email }) }); } catch (e) { return falha(e); }
   revalidatePath("/", "layout");
-  return { ok: "Teste grátis de 7 dias iniciado." };
+  return { ok: "Assinatura criada." };
 }
 
 export async function renovarAssinatura() {
