@@ -1,5 +1,5 @@
 "use client";
-import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, KeyRound, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, UserCog, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -42,7 +42,7 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
       <div className="menu-topo">
         <img src="/logo.webp" alt="Grupo JF" width={340} height={258} />
         <div className="marca"><b>Grupo JF</b></div>
-        <span className="menu-titulo">{itens.find((i) => i.href === ativo)?.nome}</span>
+        <span className="menu-titulo">{atual === "/senha" ? "Mudar senha" : itens.find((i) => i.href === ativo)?.nome}</span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
       </div>
       <button type="button" className="menu-fundo" aria-label="Fechar menu" tabIndex={aberto ? 0 : -1} aria-hidden={!aberto} onClick={() => setAberto(false)} />
@@ -62,6 +62,7 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
           );
         })}
         {itens.filter((i) => i.area === "geral").map(link)}
+        <Link href="/senha" title="Mudar senha" aria-current={atual === "/senha" ? "page" : undefined}><KeyRound size={18} aria-hidden /><span>Mudar senha</span></Link>
         <form action={sair}><button title="Sair"><LogOut size={18} aria-hidden /><span>Sair</span></button></form>
         <button type="button" className="so-computador" onClick={alternar} title={recolhido ? "Expandir menu" : "Recolher menu"} aria-label={recolhido ? "Expandir menu" : "Recolher menu"}><PanelLeft size={18} aria-hidden /><span>Recolher</span></button>
         <p className="rodape">{ate && <>Dados até<br /><b>{ate}</b><br /><br /></>}{nome}<br />Desenvolvido por No Negócio</p>

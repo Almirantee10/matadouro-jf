@@ -24,7 +24,7 @@ export async function sair() {
   redirect("/entrar");
 }
 
-export async function trocarSenha(_: Estado, f: FormData): Promise<Estado> {
+async function gravarSenha(f: FormData): Promise<Estado> {
   const senha = String(f.get("senha"));
   if (senha.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };
   if (senha !== f.get("repetir")) return { erro: "As senhas não são iguais." };
@@ -36,5 +36,23 @@ export async function trocarSenha(_: Estado, f: FormData): Promise<Estado> {
   // Trocar a senha encerra a sessão atual; entra de novo com a nova.
   const { error: e2 } = await sb.auth.signInWithPassword({ email: user.email!, password: senha });
   if (e2) redirect("/entrar");
+  return {};
+}
+
+/** Primeiro acesso: troca a senha provisória. */
+export async function trocarSenha(_: Estado, f: FormData): Promise<Estado> {
+  const r = await gravarSenha(f);
+  if (r.erro) return r;
   redirect("/");
+}
+
+/** Troca feita por quem já está usando o sistema: confere a senha atual antes. */
+export async function mudarSenha(_: Estado, f: FormData): Promise<Estado> {
+  const sb = await servidor();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) redirect("/entrar");
+  const { error } = await sb.auth.signInWithPassword({ email: user.email!, password: String(f.get("atual")) });
+  if (error) return { erro: error.status === 429 ? "Muitas tentativas. Aguarde alguns minutos." : "A senha atual está incorreta." };
+  const r = await gravarSenha(f);
+  return r.erro ? r : { ok: "Senha alterada. Use a nova no próximo acesso." };
 }
