@@ -49,7 +49,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
           <img src="/logo-impressao.png" alt="Grupo JF" width={200} height={152} />
           <div><b>Grupo JF</b><span>Emitido em {data(hoje())}</span></div>
         </header>
-        {conta && conta.situacao !== "ativa" && conta.situacao !== "cancelada" && <AvisoAssinatura conta={conta} admin={admin} />}
+        {conta && conta.situacao !== "ativa" && <AvisoAssinatura conta={conta} admin={admin} />}
         <Relatorio modulos={(["painel", "abates", "vendas", "financeiro", "clientes"] as const).filter((m) => pode(p, m, "exportar"))} admin={admin} whatsapp={p.whatsapp ?? ""} />
         {children}
       </main>

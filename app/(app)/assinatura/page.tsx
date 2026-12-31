@@ -28,7 +28,7 @@ export default async function Assinatura() {
         <div className="cartao"><span className="nota">Situação</span><span><span className={`etiqueta ${SITUACAO[a.situacao][1]}`}>{SITUACAO[a.situacao][0]}</span></span></div>
         <div className="cartao"><span className="nota">Próxima cobrança</span><span className="kpi">{a.proxima ? data(a.proxima) : "—"}</span></div>
         <div className="cartao"><span className="nota">Valor</span><span className="kpi">{reais(a.valor)}</span></div>
-        {a.situacao === "cancelada" && <div className="cartao"><span className="nota">Acesso completo até</span><span className="kpi">{data(a.ate!)}</span></div>}
+        {a.ate && <div className="cartao"><span className="nota">{a.ativa ? "Assinatura vence em" : "Você pode usar até"}</span><span className="kpi">{data(a.ate)}</span></div>}
       </div>
       <section className="cartao">
         <p>7 dias grátis. Depois, {reais(PROMO)} por mês nos 6 primeiros meses e {reais(PRECO)} por mês a partir do sétimo. Pagamento por Pix, boleto ou cartão.</p>
