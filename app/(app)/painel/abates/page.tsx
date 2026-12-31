@@ -20,6 +20,11 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
   const nomes = new Map(clientes.map((c) => [c.id, c.nome]));
   const rotulos = faixas.map((f) => f.rotulo);
   const ultimos = [...abates].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8);
+  const porCliente = new Map<string, typeof abates>();
+  for (const a of abates) porCliente.set(a.cliente_id, [...(porCliente.get(a.cliente_id) ?? []), a]);
+  const clientesComAbate = [...porCliente.entries()]
+    .map(([id, lista]) => ({ id, nome: nomes.get(id) ?? "Cliente excluído", lista: [...lista].sort((a, b) => b.data.localeCompare(a.data)) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
 
   return (
     <>
@@ -55,6 +60,28 @@ export default async function Abates({ searchParams }: { searchParams: Promise<B
             })}</tbody>
           </table></div>
         </section>
+        {clientesComAbate.map((c) => (
+          <section className="cartao" key={c.id}>
+            <h2>{c.nome}</h2>
+            <div className="rolagem"><table>
+              <thead><tr><th>Data</th><th>Tipo</th><th className="num">Peso</th>{fin && <><th className="num">@</th><th className="num">Valor</th></>}</tr></thead>
+              <tbody>
+                {c.lista.map((a) => {
+                  const v = a.abate_valores, unit = v?.preco_cliente ?? v?.preco_agro;
+                  return (
+                    <tr key={a.id}>
+                      <td>{a.data.slice(8, 10)}/{a.data.slice(5, 7)}</td>
+                      <td>{a.parte === "banda" ? "Banda" : "Inteiro"}</td><td className="num">{numero(Number(a.peso_kg))} kg</td>
+                      {fin && <><td className="num">{unit == null ? "—" : numero(Number(unit), 2)}</td><td className="num">{reais(Number(v?.valor ?? 0))}</td></>}
+                    </tr>
+                  );
+                })}
+                <tr><td><b>Total</b></td><td /><td className="num"><b>{numero(c.lista.reduce((t, a) => t + Number(a.peso_kg), 0), 1)} kg</b></td>
+                  {fin && <><td /><td className="num"><b>{reais(c.lista.reduce((t, a) => t + Number(a.abate_valores?.valor ?? 0), 0))}</b></td></>}</tr>
+              </tbody>
+            </table></div>
+          </section>
+        ))}
       </div>
     </>
   );
