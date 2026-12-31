@@ -6,7 +6,7 @@ import "./globals.css";
 const fonte = DM_Sans({ subsets: ["latin"] });
 const descricao = "Gestão de abates, vendas e recebimentos do Grupo JF.";
 export const metadata: Metadata = {
-  metadataBase: new URL("https://matadouro-jf.vercel.app"),
+  metadataBase: new URL("https://grupo-jf.vercel.app"),
   title: "Grupo JF", description: descricao, robots: { index: false, follow: false },
   // Como o link aparece quando é enviado no WhatsApp.
   openGraph: { type: "website", locale: "pt_BR", siteName: "Grupo JF", title: "Grupo JF", description: descricao },
