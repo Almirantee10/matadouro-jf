@@ -63,11 +63,6 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
         {grafico("Buchada", "Quilos por mês", de("Buchada"), quanto, "kg")}
         {grafico("Carne de dentro", "Quilos por mês", de("Carne de dentro"), quanto, "kg")}
         {grafico("Porco, banha e outros", "Vendas por mês", outros, soma, "reais")}
-        {tabela("Buchada", de("Buchada"))}
-        {tabela("Carne de dentro", de("Carne de dentro"))}
-        {tabela("Sangria", de("Sangria"))}
-        {tabela("Couros", couros)}
-        {tabela("Porco, banha e outros", outros, true)}
         <Expansivel titulo="Últimos lançamentos">
           <div className="rolagem"><table>
             <thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th className="num">Total</th></tr></thead>
@@ -86,6 +81,11 @@ export default async function Subprodutos({ searchParams }: { searchParams: Prom
             {pagUlt < paginasUlt && <Link className="botao claro pequeno" href={linkUlt(pagUlt + 1)}>Próxima</Link>}
           </div>}
         </Expansivel>
+        {tabela("Buchada", de("Buchada"))}
+        {tabela("Carne de dentro", de("Carne de dentro"))}
+        {tabela("Sangria", de("Sangria"))}
+        {tabela("Couros", couros)}
+        {tabela("Porco, banha e outros", outros, true)}
       </div>
       <Grafico titulo="Participação no total" nota={`Quanto cada um representa de ${reais(soma(itens))}`} rotulos={partes.map((x) => x[0])} cores={partes.map((_, i) => CORES[i])}
         series={[{ nome: "Vendas", cor: CORES[0], v: partes.map((x) => x[1]) }]} formato="reais" exportar={exportar} tipos={["pizza", "rosca", "horizontal", "tabela"]} />
