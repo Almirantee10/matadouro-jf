@@ -90,6 +90,15 @@ export async function listarContas() {
   return (data ?? []) as { id: string; nome: string; ativa: boolean }[];
 }
 
+export type Produto = { id: string; nome: string; tipo: "arroba" | "subproduto"; unidade: string; preco: number; ativo: boolean };
+
+/** Cadastro de produtos: preço padrão da arroba e dos subprodutos. */
+export async function listarProdutos() {
+  const sb = await servidor();
+  const { data } = await sb.from("produtos").select("id,nome,tipo,unidade,preco,ativo").order("tipo").order("nome");
+  return (data ?? []).map((p) => ({ ...p, preco: Number(p.preco) })) as Produto[];
+}
+
 /** Nomes de todos os clientes, inclusive excluídos (contas antigas continuam aparecendo). */
 export async function nomesClientes() {
   const sb = await servidor();

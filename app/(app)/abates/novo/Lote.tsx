@@ -13,15 +13,20 @@ import { salvarLote, type Item } from "../actions";
 
 const vazio = (): Item => ({ brinco: "", sexo: "", parte: "inteiro", peso: "" });
 type Preco = { unidade: string; preco: string };
+type ProdutoPreco = { nome: string; unidade: string; preco: number };
 const PRODUTOS = ["Buchada", "Carne de dentro", "Sangria", "Limpeza", "Porco", "Banha", "Couro"];
 const extraVazio = (): ItemVenda => ({ produto: "", quantidade: "", unidade: "kg", preco: "" });
+const sem = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
-export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { id: string; nome: string; usa_preco_agro?: boolean; prazo_dias?: number }[]; fin: boolean; hoje: string; criaCliente: boolean; vende: boolean }) {
+export function Lote({ clientes, fin, hoje, criaCliente, vende, arroba = null, produtos = [] }: {
+  clientes: { id: string; nome: string; usa_preco_agro?: boolean; prazo_dias?: number }[]; fin: boolean; hoje: string; criaCliente: boolean; vende: boolean;
+  arroba?: number | null; produtos?: ProdutoPreco[];
+}) {
   const rota = useRouter();
   const [dia, setDia] = useState(hoje);
   const [cliente, setCliente] = useState("");
   const [recebeEm, setRecebeEm] = useState("");
-  const [preco, setPreco] = useState<Preco>({ unidade: "arroba", preco: "" });
+  const [preco, setPreco] = useState<Preco>({ unidade: "arroba", preco: arroba != null ? numero(arroba, 2) : "" });
   const [itens, setItens] = useState<Item[]>([vazio()]);
   const [extras, setExtras] = useState<ItemVenda[]>([]);
   const [estado, setEstado] = useState<Estado>({});
@@ -46,7 +51,17 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
   const invalido = pesos.some((p, i) => itens[i].peso.trim() && (p <= 0 || p >= 2000));
   const qtd = numero(animais, animais % 1 ? 1 : 0);
 
-  const mudaExtra = (i: number, campo: keyof ItemVenda, v: string) => { setRevisando(false); setExtras((l) => l.map((x, j) => (j === i ? { ...x, [campo]: v } : x))); };
+  const mudaExtra = (i: number, campo: keyof ItemVenda, v: string) => {
+    setRevisando(false);
+    setExtras((l) => l.map((x, j) => {
+      if (j !== i) return x;
+      if (campo === "produto") {
+        const p = produtos.find((p) => sem(p.nome) === sem(v));
+        if (p && !x.preco) return { ...x, produto: v, preco: numero(p.preco, 2), unidade: p.unidade };
+      }
+      return { ...x, [campo]: v };
+    }));
+  };
   const linha = (i: ItemVenda) => Math.round((lerNumero(i.quantidade) ?? 0) * (lerNumero(i.preco) ?? 0) * 100) / 100;
   const usados = extras.filter((i) => i.produto.trim() || i.quantidade.trim());
   const totalExtras = usados.reduce((s, i) => s + linha(i), 0);
@@ -72,7 +87,7 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
         <legend>Identificação</legend>
         <div className="grade">
           <label>Data do abate<input type="date" value={dia} max={hoje} onChange={(e) => { setDia(e.target.value); setRevisando(false); }} required /></label>
-          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRecebeEm(""); setRevisando(false); setPreco((p) => ({ ...p, preco: "" })); }} />
+          <SelecionarCliente clientes={clientes} valor={cliente} podeCriar={criaCliente} onChange={(id) => { setCliente(id); setRecebeEm(""); setRevisando(false); setPreco((p) => ({ ...p, preco: p.unidade === "arroba" && arroba != null ? numero(arroba, 2) : "" })); }} />
         </div>
       </fieldset>
       {fin && <fieldset>
@@ -110,7 +125,7 @@ export function Lote({ clientes, fin, hoje, criaCliente, vende }: { clientes: { 
       </fieldset>
       {vende && <fieldset>
         <legend>Outros itens da venda (bucho, couro…)</legend>
-        <datalist id="produtos">{PRODUTOS.map((x) => <option key={x} value={x} />)}</datalist>
+        <datalist id="produtos">{(produtos.length ? produtos.map((p) => p.nome) : PRODUTOS).map((x) => <option key={x} value={x} />)}</datalist>
         {!!extras.length && <div className="rolagem">
           <table className="cartoes">
             <thead><tr><th>Item</th><th>Quantidade</th><th>Unidade</th><th>Preço (R$)</th><th className="num">Total</th><th /></tr></thead>
