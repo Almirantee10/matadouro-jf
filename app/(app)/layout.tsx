@@ -45,7 +45,7 @@ export default async function Casca({ children }: { children: React.ReactNode })
   return (
     <div className="casca">
       <a className="pular" href="#conteudo">Ir para o conteúdo</a>
-      <Suspense><Menu itens={itens} nome={p.nome} ate={ultimo?.[0] ? data(ultimo[0].data) : undefined} sair={sair} /><Aviso /></Suspense>
+      <Suspense><Menu itens={itens} nome={p.nome} usuario={p.username} ate={ultimo?.[0] ? data(ultimo[0].data) : undefined} sair={sair} /><Aviso /></Suspense>
       <main id="conteudo">
         <header className="timbre">
           <img src="/logo-impressao.png" alt="Grupo JF" width={200} height={152} />

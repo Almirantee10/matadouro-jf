@@ -1,5 +1,5 @@
 "use client";
-import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, KeyRound, PackagePlus, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, Tag, UserCog, Users, X } from "lucide-react";
+import { Beef, ChartColumn, ChevronDown, Clock, CreditCard, Store, Tractor, CircleDollarSign, Contact, List, Package, Scale, ClipboardList, FileUp, HandCoins, History, KeyRound, PackagePlus, Landmark, LayoutDashboard, LogOut, MenuIcon, PanelLeft, PlusCircle, ReceiptText, Table2, Tag, UserCog, Users, Wifi, WifiOff, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,15 +9,23 @@ const ICONES = { painel: LayoutDashboard, graficos: ChartColumn, lancar: PlusCir
 const AREAS = [["matadouro", "Matadouro JF", Beef], ["acougue", "Açougue JF", Store], ["fazenda", "Fazenda JF", Tractor]] as const;
 export type ItemMenu = { href: string; nome: string; grupo: string; icone: keyof typeof ICONES; area?: "acougue" | "fazenda" | "geral" };
 
-export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: string; ate?: string; sair: () => Promise<void> }) {
+export function Menu({ itens, nome, usuario, ate, sair }: { itens: ItemMenu[]; nome: string; usuario: string; ate?: string; sair: () => Promise<void> }) {
   const atual = usePathname();
   const busca = useSearchParams().toString();
   const rota = useRouter();
   const [aberto, setAberto] = useState(false);
   const [recolhido, setRecolhido] = useState(false);
+  const [online, setOnline] = useState(true);
   const ativo = [...itens].sort((a, b) => b.href.length - a.href.length).find((i) => atual === i.href || atual.startsWith(i.href + "/"))?.href;
 
   useEffect(() => { setRecolhido(localStorage.getItem("menu") === "recolhido"); }, []);
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const liga = () => setOnline(true), desliga = () => setOnline(false);
+    window.addEventListener("online", liga);
+    window.addEventListener("offline", desliga);
+    return () => { window.removeEventListener("online", liga); window.removeEventListener("offline", desliga); };
+  }, []);
   useEffect(() => { setAberto(false); }, [atual]);
   // Guarda os filtros de cada tela para quem volta a ela pelo menu.
   useEffect(() => {
@@ -43,6 +51,10 @@ export function Menu({ itens, nome, ate, sair }: { itens: ItemMenu[]; nome: stri
         <img src="/logo.webp" alt="Grupo JF" width={340} height={258} />
         <div className="marca"><b>Grupo JF</b></div>
         <span className="menu-titulo">{atual === "/senha" ? "Mudar senha" : itens.find((i) => i.href === ativo)?.nome}</span>
+        <span className={`status-topo ${online ? "online" : "offline"}`} title={`Logado como ${nome} (${usuario})`}>
+          {online ? <Wifi size={14} aria-hidden /> : <WifiOff size={14} aria-hidden />}
+          <b>{usuario}</b><span className="so-largo">· {online ? "Online" : "Offline"}</span>
+        </span>
         <button type="button" className="so-celular" aria-expanded={aberto} aria-label={aberto ? "Fechar menu" : "Abrir menu"} onClick={() => setAberto(!aberto)}>{aberto ? <X size={22} /> : <MenuIcon size={22} />}</button>
       </div>
       <button type="button" className="menu-fundo" aria-label="Fechar menu" tabIndex={aberto ? 0 : -1} aria-hidden={!aberto} onClick={() => setAberto(false)} />

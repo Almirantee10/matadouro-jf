@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { Cabecalho, Cartao } from "@/components/Cabecalho";
 import { Comparativo } from "@/components/Comparativo";
 import { Grafico } from "@/components/Grafico";
-import { StatusConta } from "@/components/StatusConta";
 import { exigir } from "@/lib/auth";
 import { numero, reais } from "@/lib/format";
 import { kg, painel, preco, qtd, valorDe, type Busca } from "@/lib/painel";
@@ -19,7 +18,6 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
   return (
     <>
       <Cabecalho titulo="Visão geral" resumo={`Resumo da operação de abate, ${texto}`} per={per} clientes={clientes} cliente={s.cliente} />
-      <StatusConta nome={u.nome} usuario={u.username} />
       <div className="numeros cinco">
         {fin && <Cartao nome="Faturamento" valor={valor >= 1e6 ? `R$ ${numero(valor / 1e6, 2)} mi` : reais(valor)} nota="venda de gado no período" />}
         <Cartao nome="Animais abatidos" valor={qtd(n)} nota={`média de ${numero(n / meses)} por ${per.de.slice(0, 7) === per.ate.slice(0, 7) ? "período" : "mês"}`} />

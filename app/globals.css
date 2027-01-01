@@ -53,8 +53,8 @@ main { padding: 24px; display: grid; gap: 18px; align-content: start; }
 .etiqueta.vencida { background: #FBE3E1; color: #9A1F18; }
 .etiqueta.avencer { background: #E2EDFB; color: #164E96; }
 .etiqueta.inativo { background: #ECEEED; color: #4D5651; }
-.status-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--suave); font-size: .84rem; }
-.status-conta .etiqueta { display: inline-flex; align-items: center; gap: 4px; }
+.status-topo { display: flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600; white-space: nowrap; color: #EFEFEF; }
+.status-topo.online svg { color: #6FD39B; } .status-topo.offline svg { color: #F29B93; }
 
 .rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
@@ -91,6 +91,7 @@ td input, td select { min-width: 82px; }
   .menu-topo { display: flex; align-items: center; gap: 12px; }
   .menu img, .menu.recolhido img { width: 44px; margin: 0; }
   .menu .menu-titulo { display: block; flex: 1; font-weight: 600; }
+  .status-topo .so-largo { display: none; }
   .menu .so-celular { display: flex; min-width: 44px; justify-content: center; }
   .menu .so-computador { display: none; }
   .menu-itens { display: none; }
