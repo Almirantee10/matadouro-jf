@@ -53,6 +53,8 @@ main { padding: 24px; display: grid; gap: 18px; align-content: start; }
 .etiqueta.vencida { background: #FBE3E1; color: #9A1F18; }
 .etiqueta.avencer { background: #E2EDFB; color: #164E96; }
 .etiqueta.inativo { background: #ECEEED; color: #4D5651; }
+.status-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--suave); font-size: .84rem; }
+.status-conta .etiqueta { display: inline-flex; align-items: center; gap: 4px; }
 
 .rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
